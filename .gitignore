@@ -1,0 +1,12 @@
+# firmware and anything extracted from it (Snowsky/FiiO's copyright)
+*.IMG
+*.img
+*.zip
+work/
+unpacked/
+*/images/
+strings.json
+sheet*.png
+__pycache__/
+*.pyc
+.venv/

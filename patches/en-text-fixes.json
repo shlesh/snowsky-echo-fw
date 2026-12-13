@@ -1,0 +1,33 @@
+{
+  "_about": "English UI text clean-up for ECHO V3.0.0. Apply with: python tools/echofw.py apply ECHOV300.IMG patches/en-text-fixes.json ECHOV300.IMG.new (rename the result to ECHOV300.IMG before copying it to the player). Untested on hardware.",
+  "strings": {
+    "en": {
+      "97":  "Recorded Files",
+      "102": "Resume Playback",
+      "118": "Charging in USB DAC Mode",
+      "233": "USB DAC Charging Mode",
+      "240": "Cassette Style",
+      "242": "VU Meter Style",
+      "243": "Rhythm Style",
+      "251": "Play Across Folders",
+      "263": "Filter",
+      "276": "Swap Volume Buttons",
+      "279": "Lyrics",
+      "286": "Japan",
+      "346": "1 Minute",
+      "353": "Midnight Black",
+      "354": "Stellar Green",
+      "369": "Polski",
+      "371": "Nederlands",
+      "373": "Čeština",
+      "382": "Text Settings",
+      "387": "Background",
+      "418": "10 s",
+      "419": "20 s",
+      "420": "30 s",
+      "446": "Polski",
+      "448": "Nederlands",
+      "450": "Čeština"
+    }
+  }
+}
