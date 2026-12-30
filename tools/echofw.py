@@ -6,7 +6,8 @@ Commands:
   echofw.py verify  FW.IMG                    check the trailing checksum (exit 1 if bad)
   echofw.py unpack  FW.IMG OUTDIR             -> OUTDIR/images/*.png + OUTDIR/strings.json
   echofw.py pack    FW.IMG OUTDIR NEW.IMG     rebuild FW.IMG with edited PNGs / strings from OUTDIR
-  echofw.py apply   FW.IMG PATCH.json NEW.IMG rebuild FW.IMG with the changes listed in a patch file
+  echofw.py apply   FW.IMG PATCH.json [PATCH2.json ...] NEW.IMG
+                                              rebuild FW.IMG with the changes listed in patch files
 
 Edits must keep each image's exact width and height, and each string under 100 characters,
 so nothing in the file moves. Unchanged input rebuilds to a byte-identical image.
@@ -136,11 +137,27 @@ def set_string(d, tables, lang, idx, text):
     return True
 
 
-def finish(d, dst, n_img, n_str):
+def set_code(d, c, src):
+    """Overwrite code bytes, but only if the file holds exactly the bytes the patch expects."""
+    off, old, new = int(c["offset"], 16), bytes.fromhex(c["old"]), bytes.fromhex(c["new"])
+    if len(old) != len(new):
+        sys.exit(f"{src}: {c['offset']}: old and new differ in length")
+    cur = bytes(d[off:off + len(old)])
+    if cur == new:
+        return False
+    if cur != old:
+        sys.exit(f"{src}: {c['offset']}: found {cur.hex(' ')}, expected {old.hex(' ')} - "
+                 "wrong firmware version or conflicting patch, nothing written")
+    d[off:off + len(old)] = new
+    return True
+
+
+def finish(d, dst, n_img, n_str, n_code=0):
     d[-4:] = struct.pack("<I", rkcrc(bytes(d[:-4])))
     with open(dst, "wb") as f:
         f.write(d)
-    print(f"wrote {dst}: {n_img} images and {n_str} strings changed, checksum updated")
+    print(f"wrote {dst}: {n_img} images, {n_str} strings and {n_code} code patches changed, "
+          "checksum updated")
 
 
 # ---------------------------------------------------------------- commands
@@ -186,26 +203,33 @@ def cmd_pack(path, src, dst):
     finish(d, dst, n_img, n_str)
 
 
-def cmd_apply(path, patch_path, dst):
-    """Patch file: {"strings": {"en": {"97": "Recorded File"}}, "images": {"45": "boot.png"}}
+def cmd_apply(path, *args):
+    """Patch file: {"strings": {"en": {"97": "Recorded File"}}, "images": {"45": "boot.png"},
+                 "code": [{"offset": "0x154d92", "old": "2c 61", "new": "00 bf", "note": "..."}]}
     Image paths are relative to the patch file. Keys starting with "_" are ignored (comments)."""
+    *patches, dst = args
     d = load(path)
-    patch = json.load(open(patch_path, encoding="utf-8"))
-    base = os.path.dirname(os.path.abspath(patch_path))
     tables, ims = string_tables(d), images(d)
-    n_str = sum(set_string(d, tables, lang, int(k), v)
-                for lang, recs in patch.get("strings", {}).items() if not lang.startswith("_")
-                for k, v in recs.items() if not k.startswith("_"))
-    n_img = sum(set_image(d, ims[int(k)], os.path.join(base, v))
-                for k, v in patch.get("images", {}).items() if not k.startswith("_"))
-    finish(d, dst, n_img, n_str)
+    n_str = n_img = n_code = 0
+    for patch_path in patches:
+        with open(patch_path, encoding="utf-8") as f:
+            patch = json.load(f)
+        base = os.path.dirname(os.path.abspath(patch_path))
+        n_str += sum(set_string(d, tables, lang, int(k), v)
+                     for lang, recs in patch.get("strings", {}).items() if not lang.startswith("_")
+                     for k, v in recs.items() if not k.startswith("_"))
+        n_img += sum(set_image(d, ims[int(k)], os.path.join(base, v))
+                     for k, v in patch.get("images", {}).items() if not k.startswith("_"))
+        n_code += sum(set_code(d, c, patch_path) for c in patch.get("code", []))
+    finish(d, dst, n_img, n_str, n_code)
 
 
 COMMANDS = {"info": (cmd_info, 1), "verify": (cmd_verify, 1), "unpack": (cmd_unpack, 2),
-            "pack": (cmd_pack, 3), "apply": (cmd_apply, 3)}
+            "pack": (cmd_pack, 3), "apply": (cmd_apply, 3)}   # number of arguments; apply takes 3 or more
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if not a or a[0] not in COMMANDS or len(a) - 1 != COMMANDS[a[0]][1]:
+    n = len(a) - 1
+    if not a or a[0] not in COMMANDS or n < COMMANDS[a[0]][1] or (n > COMMANDS[a[0]][1] and a[0] != "apply"):
         sys.exit(__doc__)
     COMMANDS[a[0]][0](*a[1:])

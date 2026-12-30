@@ -4,8 +4,22 @@ Tools and notes for modifying the firmware of the **SNOWSKY ECHO** (FiiO), the f
 cassette-style player with the 2.39" 480×222 screen. This is **not** for the Echo Mini,
 whose firmware files are named `HIFIECxx.IMG` / `MINIVxxx.IMG`.
 
-Status: the firmware format is mapped and the tool can rebuild it byte-for-byte.
-**No modified firmware has been tested on a real player yet.**
+**Fixes the bug where high-bitrate songs play for a few seconds and then skip to the next one.**
+
+Status: the cause is found and fixed, and the fix passes every playback test in an emulator running
+the player's own decoder code. **It has not been tested on a real player yet.**
+
+## Fixes
+
+| Patch | What it does | Default |
+|---|---|---|
+| [`playback-skip-fix.json`](patches/playback-skip-fix.json) | Stops songs from skipping after a few seconds (all formats) | yes |
+| [`flac-last-block-fix.json`](patches/flac-last-block-fix.json) | Plays the last moment of every FLAC, and FLACs without a stated length | yes |
+| [`en-text-fixes.json`](patches/en-text-fixes.json) | Fixes 26 English menu texts | yes |
+| [`gpt-card-support.json`](patches/gpt-card-support.json) | Reads SD cards with a GPT partition table. Changes code that runs at boot, so riskier; formatting the card as MBR works too | no |
+
+Details are in [`docs/FINDINGS.md`](docs/FINDINGS.md). There is no SD card size limit in the firmware: use an MBR
+partition table with FAT32 or exFAT, up to 2 TB.
 
 ## What's here
 
@@ -13,9 +27,11 @@ Status: the firmware format is mapped and the tool can rebuild it byte-for-byte.
 |------|------|
 | [`tools/echofw.py`](tools/echofw.py) | Unpack / repack tool: images ↔ PNG, UI text ↔ JSON, checksum fix-up |
 | [`tools/contact_sheet.py`](tools/contact_sheet.py) | Builds an overview image of unpacked screens |
-| [`patches/en-text-fixes.json`](patches/en-text-fixes.json) | 26 fixes to the English UI text |
+| [`tools/emu/`](tools/emu) | Tests that run the firmware's own decoder and filesystem code in an emulator |
+| [`patches/`](patches) | The patches listed above |
+| [`docs/OS-NOTES.md`](docs/OS-NOTES.md) | How the player's OS works, for deeper changes or a rewrite |
 | [`docs/FORMAT.md`](docs/FORMAT.md) | How `ECHOVxxx.IMG` is laid out |
-| [`docs/FINDINGS.md`](docs/FINDINGS.md) | Text and translation bugs, SDK leftovers |
+| [`docs/FINDINGS.md`](docs/FINDINGS.md) | Bugs found, with causes and status; translation problems |
 
 The firmware itself is not in this repo; it's Snowsky/FiiO's. Get it from FiiO's site
 (`ECHO V3.0.0.zip` contains `ECHOV300.IMG`).
@@ -40,8 +56,9 @@ python tools/echofw.py unpack ECHOV300.IMG work
 # rebuild with your edits
 python tools/echofw.py pack   ECHOV300.IMG work custom.IMG
 
-# or apply a patch file
-python tools/echofw.py apply  ECHOV300.IMG patches/en-text-fixes.json custom.IMG
+# or apply patch files (this is the default build)
+python tools/echofw.py apply  ECHOV300.IMG patches/playback-skip-fix.json \
+    patches/flac-last-block-fix.json patches/en-text-fixes.json custom.IMG
 
 python tools/echofw.py verify custom.IMG
 ```
@@ -51,19 +68,23 @@ Patch file format (keys starting with `_` are comments; image paths are relative
 ```json
 {
   "strings": { "en": { "97": "Recorded Files" } },
-  "images":  { "45": "my-shutdown-screen.png" }
+  "images":  { "45": "my-shutdown-screen.png" },
+  "code":    [ { "offset": "0x154d92", "old": "2c 61", "new": "00 bf", "note": "why" } ]
 }
 ```
+
+A code patch is refused if the file does not hold exactly the `old` bytes.
 
 ## Installing on the player
 
 Same as an official update: rename the file to `ECHOV300.IMG`, copy it to the root of the
 player's internal storage, take out the TF card, safely eject, and restart.
 
-**At your own risk.** The file only carries a CRC32 checksum, not a signature, so a
-modified image should be accepted. The firmware seems to keep a backup copy and has a
-recovery mode, but recovery from a bad flash hasn't been tested. Keep the stock
-`ECHOV300.IMG` so you can reflash it.
+**At your own risk.** The player checks that the update is complete, not who made it, and it does not
+compare versions, so you can go back by installing the stock file the same way. Keep the stock
+`ECHOV300.IMG`. Charge the player first. A finished update replaces both firmware copies on
+the player, and no recovery mode has been tested, so a firmware that cannot start could not be undone. The
+default patches only change the audio decoders and texts, not the code that starts the player.
 
 ## Ideas / roadmap
 
@@ -74,7 +95,9 @@ recovery mode, but recovery from a bad flash hasn't been tested. Keep the stock
 - [ ] Fix the bad translations (needs native speakers; see FINDINGS.md)
 - [ ] Custom themes (replace screens, icons, boot/shutdown art)
 - [ ] Decode the bitmap fonts (which characters are covered)
-- [ ] Disassemble the code (Ghidra, ARM Cortex-M Thumb-2) for behaviour changes
+- [x] Find and fix the song-skipping bug
+- [x] Emulator tests for playback and SD cards
+- [ ] Cyberpunk theme (next version)
 
 ## Related
 

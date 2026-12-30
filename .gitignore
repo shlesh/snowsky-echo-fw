@@ -10,3 +10,7 @@ sheet*.png
 __pycache__/
 *.pyc
 .venv/
+*.so
+*.pcm
+*.flac
+*.wav

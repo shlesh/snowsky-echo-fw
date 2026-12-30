@@ -1,7 +1,63 @@
 # Findings: ECHO V3.0.0
 
 Notes from going through `ECHOV300.IMG`. String numbers refer to the 454-entry tables
-(see [FORMAT.md](FORMAT.md)).
+(see [FORMAT.md](FORMAT.md)). Code addresses are explained in [OS-NOTES.md](OS-NOTES.md).
+**All fixes are tested in emulation only.**
+
+## Bugs in the code
+
+### Songs skip after a few seconds: fixed
+
+Patch: [`playback-skip-fix.json`](../patches/playback-skip-fix.json). Affects every format.
+
+The decoder reads the file ahead in the background, 8 KB at a time, and keeps a Busy flag while a
+read is running. Right after starting a read, the firmware clears that flag itself (FLAC module 78,
+`0x1002182`). Only the "read finished" interrupt should do that; Rockchip's SDK source has no such line.
+
+If the card answers quickly nobody notices. If a read takes longer than the decoder needs to use up
+the other buffer, the decoder thinks it is idle and starts a second read into the same buffer. The
+data gets mixed up and the decoder reports an error or crashes, and the player stops that song. High-bitrate
+files use up buffers faster, so they hit it first.
+
+The fix turns that one instruction into a no-op, in all ten decoders.
+
+| Emulated test | Stock | Fixed |
+|---|---|---|
+| FLAC, every read takes 5, 8 or 12 ms, or some take up to 60 ms (20 runs) | 14 corrupted or crashed | 20 bit-exact |
+| WAV, fast card (3 files) | 3 lose audio | 3 bit-exact |
+| Seeking right after a read started (3 files) | 3 crash | 3 work |
+
+MP3, WMA, AAC, OGG, ALAC, APE and DSD have the same faulty instruction and the same fix, but were
+checked by reading the code, not by running them. With very slow reads (60 ms) the fixed firmware can
+still have a short gap in the sound; it no longer skips.
+
+### The end of every FLAC is cut off: fixed
+
+Patch: [`flac-last-block-fix.json`](../patches/flac-last-block-fix.json). The end-of-track check ran before the
+last block was handed over, so up to 0.1 s was lost. The same check ended FLACs without a stated
+length immediately; those now play.
+
+### GPT-partitioned SD cards do not work: optional patch
+
+Patch: [`gpt-card-support.json`](../patches/gpt-card-support.json). The firmware only knows MBR partition tables and
+mounts a GPT card as garbage, which can look like "card too big". Reformatting the card with an MBR
+partition table solves it without a patch. The patch changes code that runs at boot, so it is
+**not in the default build**.
+
+### SD card size: there is no limit in the firmware
+
+The advertised maximum is not enforced anywhere. In emulation the stock firmware reads files at the
+end of 64 GB, 256 GB, 512 GB, 1 TB and 2 TB cards. What does exist is a limit of 8192 songs in the
+media library lists, and folder sorting, which handles at most 6000 entries per folder.
+
+### Known, not fixed
+
+- WAV: the last block (up to 0.06 s) is dropped, like FLAC had.
+- FLAC: the first block after a seek does not match the original audio (up to 0.1 s), and seeking works
+  in whole seconds, landing up to about 0.6 s before that second.
+- FLAC with variable block sizes probably does not play (from reading the code; such files are rare).
+- If internal storage cannot be mounted at boot, the firmware formats it.
+- The media library limit of 8192 songs.
 
 ## Leftovers from the generic SDK
 

@@ -1,0 +1,65 @@
+{
+  "_about": "Stops songs from skipping after a few seconds (ECHO V3.0.0). The decoder cleared its own 'read in progress' flag right after starting a background read, so a slow card read got a second read on top of it and the decoder crashed. Each patch turns that one store instruction into a no-op; the read-complete interrupt still clears the flag. See docs/FINDINGS.md. Tested in emulation only.",
+  "code": [
+    {
+      "offset": "0xe4a68",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "MP3 decoder (module 73): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0xfa128",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "WMA decoder (module 74): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x12bcac",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "AAC decoder (module 75): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x116c38",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "WAV decoder (module 76): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x13868c",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "OGG decoder (module 77): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x154d92",
+      "old": "2c 61",
+      "new": "00 bf",
+      "note": "FLAC decoder (module 78): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x160a44",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "ALAC decoder (module 79): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x168bde",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "APE decoder (module 80): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x16efd4",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "DSDIFF decoder (module 81): do not clear Busy while the read is still running"
+    },
+    {
+      "offset": "0x177384",
+      "old": "25 61",
+      "new": "00 bf",
+      "note": "DSF decoder (module 82): do not clear Busy while the read is still running"
+    }
+  ]
+}

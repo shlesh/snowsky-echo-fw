@@ -1,0 +1,23 @@
+{
+  "_about": "Reads SD cards that use a GPT partition table (ECHO V3.0.0). Stock only understands MBR and mounts a GPT card as garbage, so the card looks empty or unsupported. Needs a FAT32 or exFAT partition of type 'Microsoft basic data' among the first four entries. Source: patches/src/gpt.s. Tested in emulation only.",
+  "code": [
+    {
+      "offset": "0x3174c",
+      "old": "10 b5 36 4c ad f5 00 7d 02 28 18 bf 03 28 03 d0 04 28 08 bf 4f f4 80 24 20 46 11 f0 ff f9 38 b9 20 46 11 f0 0c fa 18 b1 20 46 11 f0 19 fa f0 b9 6b 46 01 22",
+      "new": "dd f8 c6 41 9d f8 c2 01 ee 28 10 d1 77 46 02 20 69 46 ff f7 35 fa 06 4a 69 46 04 20 0b 68 93 42 03 d0 80 31 01 38 f9 d1 38 47 0c 6a 38 47 70 47 a2 a0 d0 eb",
+      "note": "new code in an unused function at 0x3057f80: find the data partition in the GPT"
+    },
+    {
+      "offset": "0x311c0",
+      "old": "dd f8 c6 41",
+      "new": "00 f0 c4 fa",
+      "note": "mount: get the partition start from the new code"
+    },
+    {
+      "offset": "0x311f2",
+      "old": "dd f8 c6 41",
+      "new": "00 f0 ab fa",
+      "note": "same, second place"
+    }
+  ]
+}

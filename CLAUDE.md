@@ -1,0 +1,67 @@
+# CLAUDE.md
+
+Patches, tools and notes for the firmware of the **FiiO SNOWSKY ECHO** (not the Echo Mini), V3.0.0.
+The goal is to make the player reliable first, then nicer (a cyberpunk theme is planned).
+
+## Rules
+
+- **Never commit firmware or anything extracted from it** (IMG, ZIP, unpacked images, decompiled
+  code). It belongs to FiiO and this repo is public. Patch files may hold only the few bytes needed.
+- **Never claim something works on the player unless a person tried it.** So far everything is
+  emulation only. Say so in docs and patch `_about` texts.
+- **Do not put modules 0 and 1 changes in the default build.** They run at boot, and an update also
+  overwrites the backup copy, so a mistake there can brick the player. Offer them as separate patches.
+- Test the exact IMG that is handed out, not a similar one.
+- In docs keep confirmed facts apart from guesses. Add new knowledge about the OS to
+  `docs/OS-NOTES.md`; it is meant to be enough for a rewrite one day.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `tools/echofw.py` | info / verify / unpack / pack / apply; fixes the checksum |
+| `tools/emu/playtest.py` | plays a FLAC or WAV through the real decoder code and checks every sample |
+| `tools/emu/cardtest.py` | runs the real filesystem code on virtual SD cards |
+| `patches/*.json` | strings, images and code patches (`offset`, `old`, `new` bytes) |
+| `patches/src/` | assembly source for patches that add code |
+| `docs/OS-NOTES.md` | how the OS works: modules, mailbox, boot, files, addresses |
+| `docs/FORMAT.md` | IMG file layout |
+| `docs/FINDINGS.md` | bugs found, with causes and status |
+
+## Build and test
+
+```sh
+pip install -r requirements.txt unicorn capstone
+python tools/echofw.py apply ECHOV300.IMG patches/playback-skip-fix.json \
+    patches/flac-last-block-fix.json patches/en-text-fixes.json out/ECHOV300.IMG
+python tools/echofw.py verify out/ECHOV300.IMG
+python tools/emu/playtest.py out/ECHOV300.IMG song.flac --rand 7,0.02,60
+python tools/emu/cardtest.py out/ECHOV300.IMG /tmp/cards 1000 exfat 256
+```
+
+A good test of the test: stock firmware must FAIL `playtest.py song.flac --lat 8 --max 2` with
+overlapping reads on 24-bit files. Use at least 16/44, 24/96 and 24/192 files. Runs are independent,
+so run several at once.
+
+## Finding code
+
+- Module table: file offset `0x208`, 32 bytes each. File offset = img address - `0x03050000` + `0x200`.
+  Many modules share run addresses, so always name the module with the address.
+- Everything is Thumb-2, little-endian, Cortex-M3. Literal pools sit between functions.
+- Rockchip's RKNanoD SDK (search for `RKNanoD_MP3_V1.3`) has source for much of the filesystem, codec
+  buffering and media library. The ECHO code is close to it but not identical: check the bytes.
+- A constant that looks like a limit may be something else. 8000 in modules 19 and 20 is the JPEG
+  size limit, not a song limit.
+
+## What the emulator cannot tell you
+
+Real card timing, real clock speeds, the audio output side, the screen, and the MP3 / WMA / AAC
+decoders (they need hardware that is not emulated). OGG, ALAC, APE and DSD do not run in it yet.
+The skip fix for those formats was checked by reading the code only.
+
+## Status
+
+- Done, emulation only: song skipping, clipped FLAC endings, English texts, optional GPT cards.
+- Waiting: a test on a real player.
+- Next: cyberpunk theme (replace images of one built-in theme; same sizes, RGB565, about 320 images).
+- Open bugs: see `docs/FINDINGS.md`.

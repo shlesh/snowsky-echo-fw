@@ -28,9 +28,8 @@ polynomial `0x04C10DB7`, initial value 0, not reflected, no final XOR, stored li
 There is no cryptographic signature on the image.
 
 The firmware code also contains `fw1 Sign error!`, `fw1 compare error!`, `fw2 error!`,
-`fw1valid = %d fw2valid = %d` and `Firmware Recovery in Progress…`. This suggests the
-player keeps two firmware copies and can fall back to the second one, but that has not
-been tested.
+`fw1valid = %d fw2valid = %d` and `Firmware Recovery in Progress…`. The player keeps two
+firmware copies, but a completed update overwrites both (see [OS-NOTES.md](OS-NOTES.md)).
 
 ## UI strings (`0x75A7CE`)
 
@@ -90,10 +89,5 @@ string tables (for example `ñ` never does).
 
 ## Firmware code
 
-Not disassembled yet. Useful strings in it:
-
-- Update file names it looks for: `ECHOV100IMG`, `ECHOECHOIMG`
-- USB descriptors: `ECHO`, `ECHO CD-ROM`, `ECHO SD`
-- Debug logging left in: `=== LRCSCAN …`, `[SORT] …`, `=== SCAN …`
-- Decoder source paths: `..\..\Common\Codec\Audio\{AAC,Mp3,Wav,Wma}\…`
-- SDK dates `Date:2012.3.23` – `2012.3.31`
+ARM Thumb-2, split into 91 modules that are loaded on demand. The module table starts at `0x200`; see
+[OS-NOTES.md](OS-NOTES.md) for its format and what the modules do.

@@ -1,0 +1,11 @@
+{
+  "_about": "Plays the last block of every FLAC (up to about 0.1 s was cut off the end of each track), and FLACs whose header does not state a length (ECHO V3.0.0). Tested in emulation only.",
+  "code": [
+    {
+      "offset": "0x1554a8",
+      "old": "df db",
+      "new": "df dd",
+      "note": "FLAC decoder (module 78) at 0x1002898: blt -> ble in the end-of-track check"
+    }
+  ]
+}
