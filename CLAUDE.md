@@ -76,5 +76,5 @@ The skip fix for those formats was checked by reading the code only.
   restoring a firmware through it is still untested.
 - First port step works in GILB's simulator: `BOARD=echo` draws GILB's screens at 480x222, Volume- moves up in lists
   (the owner's choice), and the Echo Mini build's static screens stay identical. Not firmware yet. GILB code is GPL-3.0, so
-  the port must not be committed here; it needs its own repo.
+  the port must not be committed here. It lives in https://github.com/shlesh/snowsky-echo-os-rewrite.
 - The owner wants buttons and looks customizable; `design/ui-preview.html` shows the wanted settings and defaults.

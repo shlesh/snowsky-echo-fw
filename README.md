@@ -129,6 +129,7 @@ default patches only change the audio decoders and texts, not the code that star
 
 The Echo Mini runs on the same RKnano platform and already has community firmware:
 [GILB](https://github.com/AlanRSV/GILB), which builds on ReChord and RECHO.
+That work is in [snowsky-echo-os-rewrite](https://github.com/shlesh/snowsky-echo-os-rewrite); it is not ready to install.
 
 ## License
 
