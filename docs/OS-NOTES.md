@@ -101,9 +101,20 @@ tries) and accepts the first with `0xFCDC8C3B` at `0x000` and `NANO` at `0x20A`.
 of the firmware area in MiB. The area starts at sector `0x2000`; the second firmware copy starts half way in. GILB
 reads the Echo Mini's storage the same way (`emmc_layout()`), so that code should fit the ECHO.
 
-The number itself has not been read from an ECHO. It must be bigger than the Echo Mini's 68 MiB: V3.0.0 has 75,776
-sectors, more than half of that. Seen over USB on a real ECHO: internal storage is 14,688,256 sectors (`0xE02000`),
-its partition starts at sector 64.
+Confirmed on one real ECHO with V3.0.0, read through the USB rescue mode. The loader counts sectors from storage
+sector `0x2000`:
+
+| Loader sector | What |
+|---|---|
+| `0x00000` | firmware copy 1: 75,360 sectors, then a copy of its header |
+| `0x13000` | a header left over from other firmware (its size field: 77,216 sectors) |
+| `0x14000` | firmware copy 2, the same header |
+| `0x28000` | `SAVE` block (settings) |
+| `0x8C000` | internal storage: partition table, one partition from sector 64 of 14,688,192 sectors |
+
+So the firmware area is `0x28000` sectors (80 MiB), twice `0x14000`. Internal storage over USB is 14,688,256
+sectors (`0xE02000`) and ends exactly at the end of a 15,269,888-sector chip. Copy 1 was byte for byte the first
+75,361 sectors of the IMG that had been installed by a normal update.
 
 ### USB in normal mode
 
@@ -115,11 +126,12 @@ with 256 KB clusters and an MBR shows up normally.
 
 The boot ROM of this chip has a USB loader that works even when the firmware does not boot. It shows up
 as USB `2207:262d` with a black screen. **Confirmed on one real ECHO:** it enters
-this mode. Restoring a firmware through it has not been tried on an ECHO.
+this mode, and reading works: 280 MB read twice, the same both times. Restoring a firmware through it has not
+been tried on an ECHO.
 
 How it was entered: player off, card out, hold all five buttons except Power (Volume+, Volume-, Play, Menu, Return)
 while plugging in USB, keep holding about 5 seconds. The screen stays black and Windows lists `2207:262D`
-without a driver.
+without a driver; Zadig's WinUSB works. Reads of 32 sectors at a time, about 4 to 5 MB/s.
 
 The ECHO has a reset hole on its right side, above the 3.5 mm socket (FiiO's quick start guide). FiiO's ECHO
 FAQ says to press it with a card pin while the player is on.

@@ -73,7 +73,7 @@ The skip fix for those formats was checked by reading the code only.
 - Open bugs: see `docs/FINDINGS.md`.
 - Own firmware: buttons, screen and pins are mapped in `docs/OS-NOTES.md`. The plan is to port GILB (Echo Mini
   firmware, GPL-3.0) instead of starting from zero. A real ECHO does enter USB rescue mode (`2207:262d`);
-  restoring a firmware through it is still untested.
+  reading its storage through it works (2026-12-31); restoring a firmware through it is still untested.
 - First port step works in GILB's simulator: `BOARD=echo` draws GILB's screens at 480x222, Volume- moves up in lists
   (the owner's choice), and the Echo Mini build's static screens stay identical. Not firmware yet. GILB code is GPL-3.0, so
   the port must not be committed here. It lives in https://github.com/shlesh/snowsky-echo-os-rewrite.
