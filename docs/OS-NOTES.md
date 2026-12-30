@@ -396,9 +396,12 @@ Mini has two Cirrus Logic CS43131 at the same addresses, so the ECHO very likely
 
 - Start-up at `0x3051736`: nearly the same registers and values as in GILB's driver. The differences:
 - **Gain**: register `0x080000` gets `0x10` or `0x31`, depending on the option at settings + `0x355` (`0x3061472`).
-  GILB always writes `0x10`, the lower output level, so a gain option would be new there.
-- Register `0x090000` is written with five values (`0x02`, `0x22`, `0x42`, `0x82`, `0xC2`): very likely the choice of
-  digital filter.
+  GILB always writes `0x10`, the lower output level; the own firmware for the ECHO has the option.
+- **Digital filter**: register `0x090000`, option at settings + `0x354` (`0x3061434`). Option 0 to 4: `0x02`, `0x42`, `0x82`,
+  `0xC2`, `0x22`. By the CS43131's register map that is fast low latency, fast phase compensated, slow low latency, slow
+  phase compensated, and no oversampling.
+- The settings menu (module 32, `0x308318a` and `0x30831a6`) writes gain and filter at once, also while music plays: one
+  register to both chips, no mute and no power-down around it.
 - About 30 registers from `0x180000` to `0x180040`, in four groups, are written here and not by GILB. Purpose unknown.
 
 **Bluetooth** is a separate module that speaks short text messages over UART1. The firmware sends 5-byte commands `C`, letter,
