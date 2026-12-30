@@ -102,8 +102,8 @@ player's internal storage, take out the TF card, safely eject, and restart.
 **At your own risk.** The player checks that the update is complete, not who made it, and it does not
 compare versions, so you can go back by installing the stock file the same way. Keep the stock
 `ECHOV300.IMG`. Charge the player first. A finished update replaces both firmware copies on
-the player, and no recovery mode has been tested on an ECHO (its sister players have one, see
-[OS-NOTES.md](docs/OS-NOTES.md)), so a firmware that cannot start might not be recoverable. The
+the player, and the ECHO has a USB rescue mode (see [OS-NOTES.md](docs/OS-NOTES.md)) but nobody has
+restored one through it yet, so a firmware that cannot start might not be recoverable. The
 default patches only change the audio decoders and texts, not the code that starts the player.
 
 ## Ideas / roadmap

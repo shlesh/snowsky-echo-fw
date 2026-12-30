@@ -68,4 +68,5 @@ The skip fix for those formats was checked by reading the code only.
 - Theme rules (fixed fill colours, see-through red, image roles) are in `docs/FORMAT.md`.
 - Open bugs: see `docs/FINDINGS.md`.
 - Own firmware: buttons, screen and pins are mapped in `docs/OS-NOTES.md`. The plan is to port GILB (Echo Mini
-  firmware, GPL-3.0) instead of starting from zero. First step is proving the USB rescue mode on an ECHO.
+  firmware, GPL-3.0) instead of starting from zero. A real ECHO does enter USB rescue mode (`2207:262d`);
+  restoring a firmware through it is still untested.

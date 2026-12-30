@@ -100,10 +100,15 @@ Seen on a real ECHO connected to a Windows PC: USB `071b:3203`, plain mass stora
 (internal storage, FAT32, 4 KB clusters, MBR, about 7.5 GB) and `ECHO SD` (the card). A 256 GB exFAT card
 with 256 KB clusters and an MBR shows up normally.
 
-### USB rescue mode (maskrom): known on sister players, untested on the ECHO
+### USB rescue mode (maskrom): the ECHO has it, writing through it is untested
 
 The boot ROM of this chip has a USB loader that works even when the firmware does not boot. It shows up
-as USB `2207:262d` with a black screen. **Nobody has tried this on an ECHO yet.**
+as USB `2207:262d` with a black screen. **Confirmed on one real ECHO:** it enters
+this mode. Restoring a firmware through it has not been tried on an ECHO.
+
+How it was entered: player off, card out, hold all five buttons except Power (Volume+, Volume-, Play, Menu, Return)
+while plugging in USB, keep holding about 5 seconds. The screen stays black and Windows lists `2207:262D`
+without a driver.
 
 The ECHO has a reset hole on its right side, above the 3.5 mm socket (FiiO's quick start guide). FiiO's ECHO
 FAQ says to press it with a card pin while the player is on.
