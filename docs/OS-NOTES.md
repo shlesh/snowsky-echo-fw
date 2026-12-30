@@ -145,8 +145,14 @@ The tools are `tools/rescue_read.py` and `tools/rescue_write.py` in
 [snowsky-echo-os-rewrite](https://github.com/shlesh/snowsky-echo-os-rewrite). The loader takes the usual `rkdeveloptool`
 commands: test unit ready `0x00`, read `0x14`, write `0x15`. Nothing needs to be loaded into the chip first.
 
-Firmware can also restart itself into this mode, without the buttons: GILB's `board_reboot_rockusb()` does it on the
-Echo Mini with a flag in the power controller, and the ECHO's firmware contains the same reboot marker.
+Firmware can also restart itself into this mode, without the buttons. Seen on a real ECHO with a test program of our own:
+write `0xFFFF18AF` to `0x5002004C`, the text `NanoCRebootFlag` to `0x0309FFF0`, then reset. A watchdog reset with these
+two set ends there as well, so a program that hangs comes back by itself. The rescue mode refuses "read memory"
+(`0x17`), so nothing can be started from memory over USB.
+
+**An own image starts from copy 1** (seen). The boot ROM took the copy with the newer date in its header; copy 2
+stayed the official firmware and copy 1 was put back from it afterwards. How to make such an image is in
+[ECHO.md of the rewrite](https://github.com/shlesh/snowsky-echo-os-rewrite/blob/main/docs/ECHO.md).
 
 How it was entered: player off, card out, hold all five buttons except Power (Volume+, Volume-, Play, Menu, Return)
 while plugging in USB, keep holding about 5 seconds. The screen stays black and Windows lists `2207:262D`
@@ -275,6 +281,9 @@ order are not confirmed). One pixel routine turns `0x18C3` into `0x0063` in a mo
 - Confirmed: reset is high 50 ms, low 150 ms, high 30 ms, then the list at `0x03004140` (24 commands: sleep out and
   120 ms, `36 28`, `3A 55`, power and gamma settings, `29` display on, `21` inversion on). The code does not ask the
   panel for an ID. After that it sends `36 68`, which gives the landscape picture. Data goes out byte by byte.
+- Seen on a real ECHO: the same list with `36 28` at the end gives an upright picture when the rows are sent from the
+  top down. `36 68` turns it upside down, so the stock firmware sends its rows from the bottom up. Colours are right
+  (RGB565), and a frame around 480 x 222 from row 49 is visible on all four edges.
 - Window: command `2A` with columns 0-479, `2B` with rows + 49, then `2C`.
 - Unknown: bus speed and real frame rate. Those need a player.
 - Backlight: GPIO2 pin 4, set to its PWM function (confirmed in the code); a plain 0 switches it off.
@@ -299,9 +308,14 @@ FiiO's quick start guide for the ECHO shows six buttons on the top edge, in this
 previous track), Volume- (hold: next track), Play/Pause, Menu, Return. That is the power key plus the five
 on the ladder.
 
-**Very likely mapping, not yet checked on an ECHO.** The five voltage ranges are the same numbers as in GILB,
-whose author measured them on an Echo Mini: below 70 Volume-, 70-183 Volume+, 200-319 Play/Pause, 320-409
-Menu, 450-549 Return. The five share one wire, so two of them pressed together
+**Seen on a real ECHO**, from left to right; 1023 with nothing pressed, and always 1023 on channel 2 without a remote:
+
+| Power | Volume+ | Volume- | Play | Menu | Return |
+|---|---|---|---|---|---|
+| GPIO2.5 high | 0 | 121 | 242 | 365 | 488 |
+
+The ranges are the same as on the Echo Mini, but there GILB's author measured Volume- below 70 and Volume+ at 70-183: the
+two are the other way round. The five share one wire, so two of them pressed together
 cannot be told apart. The power key together with any one other key can.
 
 A key event is `key bit | state << 28`:
@@ -332,11 +346,11 @@ From every call to the GPIO functions (set direction `0x3056364`, write `0x30563
 | GPIO0.14, GPIO2.0 | charging and supply from USB, see below | GPIO0.14, **GPIO2.1** (512 MB model) |
 | GPIO2.2 | power of the sound chips | same |
 | GPIO1.4 | the sound chips' extra supply, on while playing | same |
-| GPIO2.3 | with USB in: high = charged | same |
+| GPIO2.3 | with USB in: high = charged. Seen high without USB too, battery at 4.19 V | same |
 | GPIO2.7 | power of the Bluetooth module | same |
 | GPIO2.16, GPIO2.17 | Bluetooth module's serial port, UART1 | same |
-| GPIO0.11 | card slot | same: low = card in |
-| GPIO0.13, GPIO2.8 | headphone sockets | same pins, see below |
+| GPIO0.11 | card slot: 0 = card in, 1 = out (seen), see below | same |
+| GPIO0.13, GPIO2.8 | headphone sockets: GPIO0.13 is 1 with a plug (seen), see below | same pins |
 | GPIO2.12, GPIO2.13 | I2C1 for a clock chip at `0xA2` | same |
 | GPIO2.10, GPIO2.11 | set to 0 at start, then unused | |
 
@@ -364,13 +378,16 @@ Supply from USB (module 9 `0x3081856`-`0x3081992`), the "charging" options of th
 
 Switching off (`0x3061a5e`): GPIO0.14 = 0, GPIO2.0 = 0, wait 5 ms, GPIO2.6 = 0.
 
+Card slot: GPIO0.11 follows the card only while bit 3 of `0x50010014` is 0, as the stock firmware sets it (`0x030534fe`).
+With 1 there it always reads 0, card or not (seen).
+
 Headphone sockets: the code checks GPIO0.13 first; high counts as "3.5 mm in". Otherwise GPIO2.8 high counts as
-state 2. On the Echo Mini GILB found GPIO2.8 **low** with a plug in, so read both pins on a real ECHO before
-relying on them. GPIO2.8 low also selects a second volume table.
+state 2. On the Echo Mini GILB found GPIO2.8 **low** with a plug in, so read GPIO2.8 with a plug before
+relying on it; without one it is 1 on a real ECHO. GPIO2.8 low also selects a second volume table.
 
 ## Battery, sound chips and Bluetooth
 
-**Battery**: ADC channel 0, millivolts = reading x 5000 / 1024. The five levels start at 3450, 3480, 3550, 3650 and
+**Battery**: ADC channel 0, millivolts = reading x 5000 / 1024 (seen: 4184 to 4194 mV on a full one). The five levels start at 3450, 3480, 3550, 3650 and
 3830 mV (table at `0x030047f6`). These are the numbers GILB uses for the Echo Mini. "Charged" needs GPIO2.3 high; the pin is read
 twice a second.
 
