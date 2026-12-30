@@ -27,6 +27,11 @@ The fix turns that one instruction into a no-op, in all ten decoders.
 | WAV, fast card (3 files) | 3 lose audio | 3 bit-exact |
 | Seeking right after a read started (3 files) | 3 crash | 3 work |
 
+A second set of emulated runs used files shaped like a real library: 16/44.1 with block size 4608 at about
+1,180 kbps, and 24/96 at about 3,400 kbps. Stock played both with 8 ms reads. On the 24/96 file it broke at
+10 ms and above and in both random-delay runs; on the 16/44.1 file it broke only at 20 ms. The fixed firmware was
+bit-exact in every run it was given (24/96 up to 15 ms per read; 16/44.1 up to 8 ms and with random delays to 60 ms).
+
 MP3, WMA, AAC, OGG, ALAC, APE and DSD have the same faulty instruction and the same fix, but were
 checked by reading the code, not by running them. With very slow reads (60 ms) the fixed firmware can
 still have a short gap in the sound; it no longer skips.

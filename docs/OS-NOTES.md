@@ -94,6 +94,12 @@ from other players with this chip, not from the ECHO: the GILB project reports t
 installs and boots modified and fully rewritten images with no signature check, and
 hifi01-rknanod-toolkit reports the same for changed images on the HIFI-01.
 
+### USB in normal mode
+
+Seen on a real ECHO connected to a Windows PC: USB `071b:3203`, plain mass storage with two drives, `ECHO`
+(internal storage, FAT32, 4 KB clusters, MBR, about 7.5 GB) and `ECHO SD` (the card). A 256 GB exFAT card
+with 256 KB clusters and an MBR shows up normally.
+
 ### USB rescue mode (maskrom): known on sister players, untested on the ECHO
 
 The boot ROM of this chip has a USB loader that works even when the firmware does not boot. It shows up
