@@ -105,6 +105,9 @@ with 256 KB clusters and an MBR shows up normally.
 The boot ROM of this chip has a USB loader that works even when the firmware does not boot. It shows up
 as USB `2207:262d` with a black screen. **Nobody has tried this on an ECHO yet.**
 
+The ECHO has a reset hole on its right side, above the 3.5 mm socket (FiiO's quick start guide). FiiO's ECHO
+FAQ says to press it with a card pin while the player is on.
+
 | Player | How it is entered, according to that project |
 |---|---|
 | Echo Mini (GILB) | Reset hole to power off, then hold all buttons except power while plugging in USB |
@@ -241,8 +244,9 @@ Confirmed by reading `0x3061C80`-`0x3062040` in module 0. The driver is the SDK'
 | ADC channel 2 | 16-45 | `0x0080` | - |
 | ADC channel 2 | 46-100 | `0x0100` | - |
 
-So the case has one power key and up to five other keys. Which printed button gives which bit is
-**unknown** and needs one minute with a player. The five share one wire, so two of them pressed together
+FiiO's quick start guide for the ECHO shows six buttons on the top edge, in this order: Power, Volume+ (hold:
+previous track), Volume- (hold: next track), Play/Pause, Menu, Return. That is the power key plus the five
+on the ladder. Which printed button gives which bit is **unknown** and needs one minute with a player. The five share one wire, so two of them pressed together
 cannot be told apart. The power key together with any one other key can.
 
 A key event is `key bit | state << 28`:

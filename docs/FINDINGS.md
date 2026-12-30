@@ -55,6 +55,9 @@ The advertised maximum is not enforced anywhere. In emulation the stock firmware
 end of 64 GB, 256 GB, 512 GB, 1 TB and 2 TB cards. What does exist is a limit of 8192 songs in the
 media library lists, and folder sorting, which handles at most 6000 entries per folder.
 
+FiiO's ECHO FAQ says cards up to 256 GB are supported because of the main chip. No such limit was found in the
+firmware, and bigger cards work in the emulator, but nobody has tried one on a player for this project.
+
 ### Known, not fixed
 
 - WAV: the last block (up to 0.06 s) is dropped, like FLAC had.
