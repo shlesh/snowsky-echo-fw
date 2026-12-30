@@ -107,14 +107,23 @@ sector `0x2000`:
 | Loader sector | What |
 |---|---|
 | `0x00000` | firmware copy 1: 75,360 sectors, then a copy of its header |
-| `0x13000` | a header left over from other firmware (its size field: 77,216 sectors) |
-| `0x14000` | firmware copy 2, the same header |
-| `0x28000` | `SAVE` block (settings) |
+| `0x12800`-`0x12E40` | the end of an older, longer image that a later update did not reach |
+| `0x13000`-`0x14000` | the start of the factory image's copy 2 (its size field: 77,216 sectors), left from when each copy had less room |
+| `0x14000` | firmware copy 2, identical to copy 1 |
+| `0x28000` | `SAVE` block: options, the last Bluetooth device, the last folder. Begins with `SAVE`, then the same date stamp as the firmware header |
+| `0x28400`, `0x28800` | more settings and small tables |
+| `0x28C00`-`0x7C840` | media library: tables with room for 8,192 songs, mostly empty |
 | `0x8C000` | internal storage: partition table, one partition from sector 64 of 14,688,192 sectors |
 
 So the firmware area is `0x28000` sectors (80 MiB), twice `0x14000`. Internal storage over USB is 14,688,256
 sectors (`0xE02000`) and ends exactly at the end of a 15,269,888-sector chip. Copy 1 was byte for byte the first
-75,361 sectors of the IMG that had been installed by a normal update.
+75,361 sectors of the IMG that had been installed by a normal update, and copy 2 was the same.
+
+Between the library and `0x8C000` everything reads as zero. The blocks from `0x28000` on are personal data (device
+names, song names): leave them out of anything you publish. `tools/backup_info.py` shows the map of a backup.
+
+**Two copies as a safety net.** From the updater's code: copy 1 is written first and is not valid until it is
+finished, while copy 2 stays as it was. An update cut off half way should therefore start from copy 2. Not tried.
 
 ### USB in normal mode
 
@@ -122,12 +131,22 @@ Seen on a real ECHO connected to a Windows PC: USB `071b:3203`, plain mass stora
 (internal storage, FAT32, 4 KB clusters, MBR, about 7.5 GB) and `ECHO SD` (the card). A 256 GB exFAT card
 with 256 KB clusters and an MBR shows up normally.
 
-### USB rescue mode (maskrom): the ECHO has it, writing through it is untested
+### USB rescue mode (maskrom): reading and writing work
 
 The boot ROM of this chip has a USB loader that works even when the firmware does not boot. It shows up
 as USB `2207:262d` with a black screen. **Confirmed on one real ECHO:** it enters
-this mode, and reading works: 280 MB read twice, the same both times. Restoring a firmware through it has not
-been tried on an ECHO.
+this mode, and reading works: 280 MB read twice, the same both times. **Writing works too**, on the same player:
+first 1 and 32 sectors in an unused place, read back and put back, then the whole of firmware copy 2 (75,361
+sectors) written and read back the same. Copy 1, the settings and the neighbouring sectors had not changed. The
+test took 52 seconds. What was written over copy 2 was its own content, so this shows that writing is reliable, not
+yet that a player with broken firmware comes back.
+
+The tools are `tools/rescue_read.py` and `tools/rescue_write.py` in
+[snowsky-echo-os-rewrite](https://github.com/shlesh/snowsky-echo-os-rewrite). The loader takes the usual `rkdeveloptool`
+commands: test unit ready `0x00`, read `0x14`, write `0x15`. Nothing needs to be loaded into the chip first.
+
+Firmware can also restart itself into this mode, without the buttons: GILB's `board_reboot_rockusb()` does it on the
+Echo Mini with a flag in the power controller, and the ECHO's firmware contains the same reboot marker.
 
 How it was entered: player off, card out, hold all five buttons except Power (Volume+, Volume-, Play, Menu, Return)
 while plugging in USB, keep holding about 5 seconds. The screen stays black and Windows lists `2207:262D`
@@ -142,8 +161,8 @@ FAQ says to press it with a card pin while the player is on.
 | HIFI-01 (hifi01-rknanod-toolkit) | Power off, hold volume up while plugging in USB |
 
 On the Echo Mini a whole IMG is then written at sector 0 with a patched `rkdeveloptool`
-(`ld`, `td`, `wl 0 file.IMG`, `rd`; never `db`). Do not write to an ECHO this way before its flash
-layout has been read and compared.
+(`ld`, `td`, `wl 0 file.IMG`, `rd`; never `db`). On an ECHO the same command would fit the layout above, but only
+`tools/rescue_write.py` has been used there; it also checks the image and refuses to write outside the firmware area.
 
 ## Talking between the cores
 
@@ -253,8 +272,12 @@ order are not confirmed). One pixel routine turns `0x18C3` into `0x0063` in a mo
   Screens usually set that to 27, just below the title bar. The rest of the screen is sent separately.
 - Confirmed: panel driver is module 4. Reset is GPIO2 pin 15 (high, low, high). Commands go out with
   `0x306EDA4`, data with `0x306ED92` (VOP registers).
+- Confirmed: reset is high 50 ms, low 150 ms, high 30 ms, then the list at `0x03004140` (24 commands: sleep out and
+  120 ms, `36 28`, `3A 55`, power and gamma settings, `29` display on, `21` inversion on). The code does not ask the
+  panel for an ID. After that it sends `36 68`, which gives the landscape picture. Data goes out byte by byte.
+- Window: command `2A` with columns 0-479, `2B` with rows + 49, then `2C`.
 - Unknown: bus speed and real frame rate. Those need a player.
-- Backlight: GPIO2 pin 4 (guess: driven as a PWM pin and as a plain output; same pin as on the Echo Mini).
+- Backlight: GPIO2 pin 4, set to its PWM function (confirmed in the code); a plain 0 switches it off.
 
 ## Buttons
 
@@ -302,15 +325,73 @@ From every call to the GPIO functions (set direction `0x3056364`, write `0x30563
 | Pin | Use on the ECHO | Echo Mini |
 |---|---|---|
 | GPIO2.15 | panel reset (confirmed) | same |
+| GPIO2.4 | backlight, PWM | same |
 | GPIO2.5 | power key (confirmed) | same |
-| GPIO2.6 | keeps the power on (guess) | same |
-| GPIO2.4 | backlight (guess) | same |
-| GPIO2.0, GPIO2.1, GPIO0.14 | mute, supply path, charging (guess) | same pins, varies by board |
-| GPIO2.16, GPIO2.17 | Bluetooth module's serial port (guess) | same |
-| GPIO0.11, GPIO0.13, GPIO2.8 | inputs, detect lines (guess) | 0.11 and 0.13 same |
+| GPIO2.6 | keeps the power on: 1 at start, 0 switches off | same |
+| GPIO2.1, GPIO2.14 | where the sound goes, see below | **GPIO2.0**, GPIO2.14 |
+| GPIO0.14, GPIO2.0 | charging and supply from USB, see below | GPIO0.14, **GPIO2.1** (512 MB model) |
+| GPIO2.2 | power of the sound chips | same |
+| GPIO1.4 | the sound chips' extra supply, on while playing | same |
+| GPIO2.3 | with USB in: high = charged | same |
+| GPIO2.7 | power of the Bluetooth module | same |
+| GPIO2.16, GPIO2.17 | Bluetooth module's serial port, UART1 | same |
+| GPIO0.11 | card slot | same: low = card in |
+| GPIO0.13, GPIO2.8 | headphone sockets | same pins, see below |
+| GPIO2.12, GPIO2.13 | I2C1 for a clock chip at `0xA2` | same |
+| GPIO2.10, GPIO2.11 | set to 0 at start, then unused | |
+
+**GPIO2.0 and GPIO2.1 have swapped jobs** compared with the Echo Mini. Everything else that matters is the same. Firmware
+for the Echo Mini that starts on an ECHO would therefore switch the supply when it means to mute the sound.
+
+Sound path (module 33 `0x308dcdc`, module 0 `0x3066356`):
+
+| | GPIO2.1 | GPIO2.14 |
+|---|---|---|
+| headphones | 0 | 1 |
+| Bluetooth | 1 | 0 |
+| muted | 1 | 1 |
+
+Switching the sound chips on (module 33 `0x308ee40`): GPIO2.14 = 1, GPIO2.1 = 1, GPIO1.4 = 0, GPIO2.2 = 1, wait 11 ms, then
+I2C. There is no reset pulse, like the 512 MB Echo Mini and unlike the 8 GB one.
+
+Supply from USB (module 9 `0x3081856`-`0x3081992`), the "charging" options of the USB DAC mode:
+
+| | GPIO0.14 | GPIO2.0 |
+|---|---|---|
+| normal: charge and run from USB | 1 | 1 |
+| run from USB, do not charge | 0 | 1 |
+| run from the battery only | 0 | 0 |
+
+Switching off (`0x3061a5e`): GPIO0.14 = 0, GPIO2.0 = 0, wait 5 ms, GPIO2.6 = 0.
+
+Headphone sockets: the code checks GPIO0.13 first; high counts as "3.5 mm in". Otherwise GPIO2.8 high counts as
+state 2. On the Echo Mini GILB found GPIO2.8 **low** with a plug in, so read both pins on a real ECHO before
+relying on them. GPIO2.8 low also selects a second volume table.
+
+## Battery, sound chips and Bluetooth
+
+**Battery**: ADC channel 0, millivolts = reading x 5000 / 1024. The five levels start at 3450, 3480, 3550, 3650 and
+3830 mV (table at `0x030047f6`). These are the numbers GILB uses for the Echo Mini. "Charged" needs GPIO2.3 high; the pin is read
+twice a second.
 
 DACs: two chips on I2C at `0x60` (left) and `0x66` (right), volume registers `0x090001`/`0x090002`. The Echo
 Mini has two Cirrus Logic CS43131 at the same addresses, so the ECHO very likely has them too.
+
+- Start-up at `0x3051736`: nearly the same registers and values as in GILB's driver. The differences:
+- **Gain**: register `0x080000` gets `0x10` or `0x31`, depending on the option at settings + `0x355` (`0x3061472`).
+  GILB always writes `0x10`, the lower output level, so a gain option would be new there.
+- Register `0x090000` is written with five values (`0x02`, `0x22`, `0x42`, `0x82`, `0xC2`): very likely the choice of
+  digital filter.
+- About 30 registers from `0x180000` to `0x180040`, in four groups, are written here and not by GILB. Purpose unknown.
+
+**Bluetooth** is a separate module that speaks short text messages over UART1. The firmware sends 5-byte commands `C`, letter,
+`0`, `0`, zero (built at `0x30675c6`), and `CL06` plus an address to connect to a known device. The module answers with
+messages that also begin with `C`: scan results, "connected", and the headphone's keys. Module 21 checks for the greeting
+`CV15`. This is the protocol GILB describes for the Echo Mini in `firmware/services/bt_proto.h`. The sound goes to the
+module over the wires above. No message chooses the codec.
+
+There is no message for receiving a file and none for making the player visible to a phone. So sending files to the
+player over Bluetooth looks impossible with the module's own firmware; a card or the USB cable has to do that.
 
 ## If the OS were rewritten
 
@@ -323,8 +404,9 @@ as listed above, nearly the same wiring. What an ECHO port needs, as far as know
    so the bigger screen does not need a bigger frame buffer.
 2. The button table above.
 3. File name and flash layout of the ECHO's updater.
-4. Checks of battery, charging, headphone sockets and Bluetooth wiring, which may differ.
-5. A tested USB rescue mode first. GILB's authors bricked players during development and needed it.
+4. The two swapped pins ([Pins](#pins)); the socket detection still has to be checked on a player.
+5. A tested USB rescue mode first. GILB's authors bricked players during development and needed it. Writing through it
+   has been tested on an ECHO.
 
 A firmware built from GILB must be released under GPL-3.0 with its source, so it belongs in its own repo
 (this one is Apache 2.0).
