@@ -25,7 +25,8 @@ The header word at `0x1F4` (`0x24CC000`) is the trailer offset.
 
 The last 4 bytes are a **Rockchip RKCRC32** over every byte before them:
 polynomial `0x04C10DB7`, initial value 0, not reflected, no final XOR, stored little-endian.
-There is no cryptographic signature on the image.
+There is no cryptographic signature on the image, and the updater does not compare any hash (see "What is
+checked before an update is installed" in [OS-NOTES.md](OS-NOTES.md)).
 
 The firmware code also contains `fw1 Sign error!`, `fw1 compare error!`, `fw2 error!`,
 `fw1valid = %d fw2valid = %d` and `Firmware Recovery in Progress…`. The player keeps two

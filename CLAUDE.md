@@ -67,3 +67,5 @@ The skip fix for those formats was checked by reading the code only.
 - Done, never seen on a screen: Cyberpunk theme in place of Midnight Black (images and names only, no code).
 - Theme rules (fixed fill colours, see-through red, image roles) are in `docs/FORMAT.md`.
 - Open bugs: see `docs/FINDINGS.md`.
+- Own firmware: buttons, screen and pins are mapped in `docs/OS-NOTES.md`. The plan is to port GILB (Echo Mini
+  firmware, GPL-3.0) instead of starting from zero. First step is proving the USB rescue mode on an ECHO.

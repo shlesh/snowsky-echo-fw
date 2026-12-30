@@ -31,7 +31,7 @@ Confirmed unless marked:
 | `0x01060000` | Core 2 hardware LPC accelerator (FLAC, 16-bit and lower, order 3+) | confirmed use |
 | `0x40110000` | Mailbox between the cores | confirmed |
 | `0x40180080` | Pin / IO configuration | guess |
-| `0x60070000` | DMA controller | guess |
+| `0x60070000` | VOP, the display output unit (used here to send commands and data to the panel). The DMA controller is at `0x60000000` | confirmed by SDK header `hw_memap.h` and the panel code. An earlier version of this file wrongly called it the DMA controller |
 | `0x6001080c`, `0x60050800` | Hardware used by the lossy decoders | confirmed use, function unknown |
 
 ## Code modules (overlays)
@@ -78,7 +78,35 @@ Confirmed by reading modules 1, 8 and 21:
    A firmware that installs correctly but cannot boot has no fallback here, so changes to
    modules 0 and 1 are the dangerous ones.
 
-Unknown: how to enter recovery / USB loader mode by hand.
+### What is checked before an update is installed
+
+Confirmed by reading modules 1, 8 and 21, stock V3.0.0:
+
+- `RKnanoFW` at `0x1F8`, and the first 0x200 bytes equal to their copy in the trailer. Nothing else.
+  No hash, signature or checksum of the whole file is computed. The later compare is each written
+  block against what was just read from the file, which catches bad writes, not modified files.
+- The only SHA-1 constants in the image are in module 74 (WMA decoder) and the only CRC-32 table is in
+  module 77 (OGG decoder).
+- `echofw.py` still writes a valid RKCRC32 at the end, in case something outside these modules reads it.
+
+Not readable from the IMG: the chip's boot ROM. Evidence that it does not reject modified images comes
+from other players with this chip, not from the ECHO: the GILB project reports that the Echo Mini
+installs and boots modified and fully rewritten images with no signature check, and
+hifi01-rknanod-toolkit reports the same for changed images on the HIFI-01.
+
+### USB rescue mode (maskrom): known on sister players, untested on the ECHO
+
+The boot ROM of this chip has a USB loader that works even when the firmware does not boot. It shows up
+as USB `2207:262d` with a black screen. **Nobody has tried this on an ECHO yet.**
+
+| Player | How it is entered, according to that project |
+|---|---|
+| Echo Mini (GILB) | Reset hole to power off, then hold all buttons except power while plugging in USB |
+| HIFI-01 (hifi01-rknanod-toolkit) | Power off, hold volume up while plugging in USB |
+
+On the Echo Mini a whole IMG is then written at sector 0 with a patched `rkdeveloptool`
+(`ld`, `td`, `wl 0 file.IMG`, `rd`; never `db`). Do not write to an ECHO this way before its flash
+layout has been read and compared.
 
 ## Talking between the cores
 
@@ -172,7 +200,94 @@ Global colours: text `0x030222e8` and `0x030222ea`, background `0x030222ec`; cur
 The display mode while playing is byte `+0x35a` of the settings: 1 = VU meter, 2 = cassette, 3 = cover (0 and the exact
 order are not confirmed). One pixel routine turns `0x18C3` into `0x0063` in a mode that only module 29 selects; why is unknown.
 
+## Screen hardware
+
+- Confirmed: the visible picture is 480 x 222, RGB565. The panel's own memory is bigger: every window command
+  adds 49 (`0x31`) to the row number.
+- Very likely an ST7796-type 320 x 480 controller: the start-up list at `0x03004140` (module 0 data) begins with
+  the `F0 C3`, `F0 96` unlock used by that family, and (320 - 222) / 2 = 49. In that list `FD` marks a
+  command, `FE` a delay, `FF` the end.
+- Confirmed: RAM holds only a **band of 480 x 163**, not the whole screen, in two pieces: rows 0-119 at
+  `0x03005654` (115,200 bytes) and rows 120-162 at `0x03070E90` (41,280 bytes). Together 156,480 bytes.
+  The code has a buffer number at `0x030229C0`, but there is only room for buffer 0: a second one would
+  overlap the settings.
+- Confirmed: refresh is `0x3065AA6`. It sends the changed rows only (first at `0x030229C2`, last at
+  `0x030229C4`) through the driver table entry at `0x03070E54 + 0x14`, placed at the screen row in `0x030222DC`.
+  Screens usually set that to 27, just below the title bar. The rest of the screen is sent separately.
+- Confirmed: panel driver is module 4. Reset is GPIO2 pin 15 (high, low, high). Commands go out with
+  `0x306EDA4`, data with `0x306ED92` (VOP registers).
+- Unknown: bus speed and real frame rate. Those need a player.
+- Backlight: GPIO2 pin 4 (guess: driven as a PWM pin and as a plain output; same pin as on the Echo Mini).
+
+## Buttons
+
+Confirmed by reading `0x3061C80`-`0x3062040` in module 0. The driver is the SDK's `AD_Key.c`, extended.
+
+| Source | Reading | Key bit | SDK name of the bit |
+|---|---|---|---|
+| GPIO2 pin 5 | high | `0x0001` | PLAY (also the power key) |
+| ADC channel 1 | below 70 | `0x0008` | FFW |
+| ADC channel 1 | 70-183 | `0x0004` | FFD |
+| ADC channel 1 | 200-319 | `0x0040` | ESC |
+| ADC channel 1 | 320-409 | `0x0002` | MENU |
+| ADC channel 1 | 450-549 | `0x1000` | not in the SDK |
+| ADC channel 2 (headset remote) | 0-15 | `0x0200` | - |
+| ADC channel 2 | 16-45 | `0x0080` | - |
+| ADC channel 2 | 46-100 | `0x0100` | - |
+
+So the case has one power key and up to five other keys. Which printed button gives which bit is
+**unknown** and needs one minute with a player. The five share one wire, so two of them pressed together
+cannot be told apart. The power key together with any one other key can.
+
+A key event is `key bit | state << 28`:
+
+| State | Meaning | When |
+|---|---|---|
+| 1 | down | scan count 2 |
+| 2 | long press starts | scan count 20 |
+| 3 | long press repeats | every 4 counts after that |
+| 4 | released after a short press | |
+| 5 | released after a long press | |
+
+The headset keys use the same steps (seen in the code); for the main keys the thresholds of 2 and 20
+were checked against the SDK but the scan interval in milliseconds is not confirmed.
+
+## Pins
+
+From every call to the GPIO functions (set direction `0x3056364`, write `0x305639E`, read `0x30563BE`, pin mux
+`0x30527D4`). "Same" means GILB documents that use of the pin on the Echo Mini.
+
+| Pin | Use on the ECHO | Echo Mini |
+|---|---|---|
+| GPIO2.15 | panel reset (confirmed) | same |
+| GPIO2.5 | power key (confirmed) | same |
+| GPIO2.6 | keeps the power on (guess) | same |
+| GPIO2.4 | backlight (guess) | same |
+| GPIO2.0, GPIO2.1, GPIO0.14 | mute, supply path, charging (guess) | same pins, varies by board |
+| GPIO2.16, GPIO2.17 | Bluetooth module's serial port (guess) | same |
+| GPIO0.11, GPIO0.13, GPIO2.8 | inputs, detect lines (guess) | 0.11 and 0.13 same |
+
+DACs: two chips on I2C at `0x60` (left) and `0x66` (right), volume registers `0x090001`/`0x090002`. The Echo
+Mini has two Cirrus Logic CS43131 at the same addresses, so the ECHO very likely has them too.
+
 ## If the OS were rewritten
+
+**Start from GILB, not from zero.** [GILB](https://github.com/AlanRSV/GILB) (GPL-3.0) is a complete
+from-source firmware for the Echo Mini: own user interface, gapless playback, all the usual formats, USB,
+Bluetooth, themes, and small programs. The Echo Mini has the same chip, the same 91-entry module table and,
+as listed above, nearly the same wiring. What an ECHO port needs, as far as known now:
+
+1. A panel driver for 480 x 222 (GILB draws 320 x 170) and layouts for that shape. GILB draws in 16-row bands,
+   so the bigger screen does not need a bigger frame buffer.
+2. The button table above.
+3. File name and flash layout of the ECHO's updater.
+4. Checks of battery, charging, headphone sockets and Bluetooth wiring, which may differ.
+5. A tested USB rescue mode first. GILB's authors bricked players during development and needed it.
+
+A firmware built from GILB must be released under GPL-3.0 with its source, so it belongs in its own repo
+(this one is Apache 2.0).
+
+Older notes, for a rewrite without GILB:
 
 The parts to replace, hardest first. This list is a judgement, not a plan that has been tried.
 
