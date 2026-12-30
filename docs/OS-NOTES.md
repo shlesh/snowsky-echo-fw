@@ -251,7 +251,11 @@ Confirmed by reading `0x3061C80`-`0x3062040` in module 0. The driver is the SDK'
 
 FiiO's quick start guide for the ECHO shows six buttons on the top edge, in this order: Power, Volume+ (hold:
 previous track), Volume- (hold: next track), Play/Pause, Menu, Return. That is the power key plus the five
-on the ladder. Which printed button gives which bit is **unknown** and needs one minute with a player. The five share one wire, so two of them pressed together
+on the ladder.
+
+**Very likely mapping, not yet checked on an ECHO.** The five voltage ranges are the same numbers as in GILB,
+whose author measured them on an Echo Mini: below 70 Volume-, 70-183 Volume+, 200-319 Play/Pause, 320-409
+Menu, 450-549 Return. The five share one wire, so two of them pressed together
 cannot be told apart. The power key together with any one other key can.
 
 A key event is `key bit | state << 28`:

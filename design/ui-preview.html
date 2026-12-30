@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECHO interface preview</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#15171b;color:#d9dde3;font:15px/1.5 system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{width:min(960px,100%)}
+h1{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;color:#a5acb8;max-width:68ch}
+.body{background:#2a2d33;border-radius:18px;padding:14px 18px 18px}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.keys button{font:600 13px system-ui,sans-serif;color:#e8ebf0;background:#3c4048;border:0;border-radius:8px;padding:12px 2px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.keys button.on{background:#6b7280}.keys button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+canvas{display:block;width:100%;height:auto;background:#000;border-radius:4px}
+table{border-collapse:collapse;margin-top:20px;width:100%;font-size:14px}
+td,th{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid #2f333a;vertical-align:top}th{color:#a5acb8;font-weight:600}
+</style></head><body><main>
+<h1>ECHO interface preview</h1>
+<p>A design sketch at the player's screen size, 480 × 222. It plays no sound and is not firmware. Click or hold the buttons, or use the keyboard.</p>
+<div class="body"><div class="keys" id="keys"></div><canvas id="c" width="480" height="222" aria-label="Player screen"></canvas></div>
+<table><tr><th>Button</th><th>Keyboard</th><th>In menus</th><th>While playing</th></tr>
+<tr><td>Power</td><td>P</td><td>Screen off / on</td><td>Screen off / on</td></tr>
+<tr><td>Vol +</td><td>↑</td><td>Up (hold to speed up)</td><td>Louder; hold for previous song</td></tr>
+<tr><td>Vol −</td><td>↓</td><td>Down (hold to speed up)</td><td>Quieter; hold for next song</td></tr>
+<tr><td>Play</td><td>Enter</td><td>Open</td><td>Play / pause</td></tr>
+<tr><td>Menu</td><td>M</td><td>Quick panel</td><td>Quick panel</td></tr>
+<tr><td>Return</td><td>Esc</td><td>Back; hold for Now Playing</td><td>Back; hold for Home</td></tr></table>
+</main><script>
+'use strict';
+// Timing constants the firmware would share.
+const HOLD=450, REPEAT=130, FAST=45, FAST_AFTER=1400, SLIDE=180, W=480, H=222, TOP=24;
+const $=document.getElementById('c'), out=$.getContext('2d');
+const off=[0,1].map(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c});
+const THEMES={
+ Cyberpunk:{bg:'#07060f',panel:'#15122a',text:'#f2f4ff',dim:'#9a93c4',a:'#00f0ff',b:'#ff2a8a',on:'#07060f'},
+ Paper:{bg:'#f1efe8',panel:'#dedbd0',text:'#1d1c19',dim:'#66625a',a:'#b3361b',b:'#1f5d6b',on:'#ffffff'},
+ Amber:{bg:'#0d0800',panel:'#241700',text:'#ffc14d',dim:'#b07d25',a:'#ffa000',b:'#ff6a00',on:'#0d0800'},
+ Forest:{bg:'#0c1512',panel:'#1a2a24',text:'#eaf4ee',dim:'#8fae9f',a:'#6fe3a1',b:'#e3c66f',on:'#0c1512'}};
+const songs=[['Neon Rain','Test Signal','Night Drive','FLAC 24/96',214],['Glass Harbour','Test Signal','Night Drive','FLAC 24/96',187],['Low Orbit','Test Signal','Night Drive','FLAC 24/96',301],
+ ['Paper Lanterns','Demo Quartet','Small Rooms','FLAC 16/44',243],['Second Window','Demo Quartet','Small Rooms','FLAC 16/44',198],['A Long Title That Does Not Fit On One Line Of The Screen','Demo Quartet','Small Rooms','FLAC 16/44',265],
+ ['Copper Wire','Sample Unit','Static','MP3 320',176],['Afterimage','Sample Unit','Static','MP3 320',229],['Slow Current','Sample Unit','Static','MP3 320',254],['Last Train','Sample Unit','Static','MP3 320',332]];
+const S={theme:'Cyberpunk',anim:true,vol:32,song:0,pos:41,play:true,shuffle:false,repeat:false,screen:true,volT:-9e9,fav:new Set([1,4]),best:0};
+let T=THEMES[S.theme], g, now=0, slide=null, panel=null;
+const mmss=s=>(s=Math.max(0,s|0),(s/60|0)+':'+String(s%60).padStart(2,'0'));
+const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const font=(px,b)=>`${b?700:400} ${px}px "DejaVu Sans","Segoe UI",system-ui,sans-serif`;
+function text(s,x,y,px,c,o={}){g.font=font(px,o.b);g.fillStyle=c;g.textAlign=o.al||'left';g.textBaseline='alphabetic';
+ if(o.w&&g.measureText(s).width>o.w){ if(o.roll){const w=g.measureText(s).width+40,d=((now-o.roll)/28);const dx=d<40?0:(d-40)%w;g.save();g.beginPath();g.rect(x,y-px-2,o.w,px*1.5);g.clip();g.fillText(s,x-dx,y);g.fillText(s,x-dx+w,y);g.restore();return}
+  while(s&&g.measureText(s+'…').width>o.w)s=s.slice(0,-1);s=s.trimEnd()+'…'} g.fillText(s,x,y)}
+function art(i,x,y,s){ // generated cover, one pattern per album
+ const k=i/3|0,c=[['#1b1464','#ff2a8a','#00f0ff'],['#26413c','#f2c14e','#f78154'],['#222','#e8e8e8','#d7263d'],['#0b3954','#bfd7ea','#ff6663']][k%4];
+ g.save();g.beginPath();g.rect(x,y,s,s);g.clip();box(x,y,s,s,c[0]);
+ for(let n=0;n<9;n++){g.fillStyle=c[1+(n&1)];g.globalAlpha=.85;const q=s/9;if(k%2)g.fillRect(x+n*q,y+s*(.2+.6*Math.abs(Math.sin(n*1.3+k))),q-2,s);else{g.beginPath();g.arc(x+s*.62,y+s*.45,s*(.62-n*.07),0,7);g.fill()}}
+ g.restore()}
+const ICON={note:'M9 3v11.2A3.5 3.5 0 1 0 11 17V7h7V3z',lib:'M3 4h4v16H3zM9 4h4v16H9zM15.2 5l3.8-1 3.5 15-3.8 1z',heart:'M12 21 3 12a5.5 5.5 0 0 1 9-6 5.5 5.5 0 0 1 9 6z',game:'M7 7h10a5 5 0 0 1 5 5v5h-5l-2-3H9l-2 3H2v-5a5 5 0 0 1 5-5z',set:'M4 6h9v3H4zm12-2h3v7h-3zM4 15h3v3H4zm6-2h3v7h-3zm6 2h4v3h-4z'};
+function icon(n,x,y,s,c){g.save();g.translate(x,y);g.scale(s/24,s/24);g.fillStyle=c;g.fill(new Path2D(ICON[n]));g.restore()}
+// Top strip: a label under each physical button, saying what it does here.
+function strip(l){box(0,0,W,TOP,T.panel);l.forEach((s,i)=>s&&text(s,i*80+40,16,11,i==3?T.a:T.dim,{al:'center',b:i==3}))}
+const KEYBAR=['Screen','Up','Down','Open','Quick','Back'];
+
+class List{ constructor(title,items,o={}){this.title=title;this.items=items;this.i=o.i||0;this.y=this.i;this.t=now;this.o=o}
+ get rows(){return typeof this.items=='function'?this.items():this.items}
+ draw(){const r=this.rows,rh=33,vis=5;this.i=Math.min(this.i,Math.max(0,r.length-1));strip(KEYBAR);
+  const d=this.i-this.y;this.y=S.anim&&Math.abs(d)>.01?this.y+d*.35:this.i;
+  let top=Math.max(0,Math.min(this.y-2,r.length-vis));
+  text(this.title,14,46,15,T.text,{b:1,w:300});text(r.length?`${this.i+1} / ${r.length}`:'',W-14,46,12,T.dim,{al:'right'});
+  g.save();g.beginPath();g.rect(0,55,W,H-55);g.clip();
+  if(!r.length)text('Nothing here yet',14,90,15,T.dim);
+  else box(8,56+(this.y-top)*rh,W-24,rh-2,T.a);
+  r.forEach((e,i)=>{const y=56+(i-top)*rh;if(y<20||y>H)return;const s=i==this.i,c=s?T.on:T.text;
+   text(e.t,18,y+21,15,c,{w:e.v?290:430,b:s,roll:s?this.t:0});if(e.v)text(e.v,W-26,y+21,13,s?T.on:T.dim,{al:'right'})});g.restore();
+  if(r.length>vis){const h=160;box(W-8,58,3,h,T.panel);box(W-8,58+h*top/r.length,3,h*vis/r.length,T.dim)}}
+ key(k,ev){const n=this.rows.length;if((k=='up'||k=='down')&&ev!='short'){if(!n)return;const d=k=='up'?-1:1;
+   if(ev=='down')this.i=(this.i+d+n)%n;else this.i=Math.max(0,Math.min(n-1,this.i+d));this.t=now}
+  else if(k=='play'&&ev=='short'&&n)this.rows[this.i].go?.()}}
+
+const home={i:0,x:0,cards:[['Now Playing','note',()=>open(np)],['Library','lib',()=>open(library())],['Favourites','heart',()=>open(new List('Favourites',()=>[...S.fav].sort((a,b)=>a-b).map(songRow)))],['Games','game',()=>open(new Snake)],['Settings','set',()=>open(settings())]],
+ draw(){strip(['Screen','Left','Right','Open','Quick','']);const d=this.i-this.x;this.x=S.anim&&Math.abs(d)>.005?this.x+d*.25:this.i;
+  this.cards.forEach((c,i)=>{const p=i-this.x,a=Math.min(1,Math.abs(p)),s=92-26*a,x=W/2+p*104,y=100;const sel=i==this.i;
+   box(x-s/2,y-s/2,s,s,sel?T.a:T.panel);icon(c[1],x-s*.25,y-s*.25,s*.5,sel?T.on:T.dim)});
+  text(new Date().toTimeString().slice(0,5),14,44,13,T.dim);text('82%',W-14,44,13,T.dim,{al:'right'});box(W-66,34,18,10,T.dim);box(W-48,37,2,4,T.dim);box(W-65,35,16,8,T.bg);box(W-64,36,14*.82,6,T.a);
+  text(this.cards[this.i][0],W/2,174,17,T.text,{al:'center',b:1});mini()},
+ key(k,ev){const n=this.cards.length;if((k=='up'||k=='down')&&ev!='short')this.i=(this.i+(k=='up'?-1:1)+n)%n;else if(k=='play'&&ev=='short')this.cards[this.i][2]()}};
+function mini(){const s=songs[S.song];box(0,190,W,32,T.panel);box(0,190,W*S.pos/s[4],2,T.b);text((S.play?'▶ ':'❚❚ ')+s[0],14,211,12,T.text,{w:300});text(s[1],W-14,211,12,T.dim,{al:'right'})}
+
+const np={t:0,draw(){const s=songs[S.song];strip(['Screen','Vol + / prev','Vol − / next',S.play?'Pause':'Play','Quick','Back']);
+  art(S.song,14,38,132);text(s[0],162,62,21,T.text,{b:1,w:304,roll:this.t});text(s[1],162,86,15,T.a,{w:304});text(s[2],162,106,13,T.dim,{w:304});
+  text(s[3],162,128,12,T.dim);let x=250;if(S.fav.has(S.song)){icon('heart',x,117,13,T.b);x+=24}if(S.shuffle){text('Shuffle',x,128,12,T.b);x+=56}if(S.repeat)text('Repeat',x,128,12,T.b);
+  for(let i=0;i<38;i++){const v=S.play?Math.abs(Math.sin(now/310+i*.9)*Math.sin(now/170+i*2.3))*(1-i/60):.03,h=3+v*28;box(162+i*8,170-h,5,h,i%2?T.a:T.b)}
+  box(14,184,452,5,T.panel);box(14,184,452*S.pos/s[4],5,T.a);text(mmss(S.pos),14,208,13,T.text);text('-'+mmss(s[4]-S.pos),466,208,13,T.dim,{al:'right'});
+  text(`${S.song+1} of ${songs.length}`,W/2,208,12,T.dim,{al:'center'})},
+ key(k,ev){if(k=='up'||k=='down'){const d=k=='up'?1:-1;if(ev=='short')vol(d);else if(ev=='hold')skip(-d)}else if(k=='play'&&ev=='short')S.play=!S.play}};
+function vol(d){S.vol=Math.max(0,Math.min(60,S.vol+d));S.volT=now}
+function skip(d){S.song=(S.song+(S.shuffle&&d>0?3:d)+songs.length)%songs.length;S.pos=0;np.t=now}
+const songRow=i=>({t:songs[i][0],v:mmss(songs[i][4]),go(){S.song=i;S.pos=0;S.play=true;np.t=now;open(np)}});
+function library(){const by=(k,title)=>()=>{const names=[...new Set(songs.map(s=>s[k]))];open(new List(title,names.map(n=>{const ix=songs.map((s,i)=>i).filter(i=>songs[i][k]==n);return{t:n,v:ix.length+' songs',go(){open(new List(n,ix.map(songRow)))}}})))};
+ return new List('Library',[{t:'Albums',v:'4',go:by(2,'Albums')},{t:'Artists',v:'3',go:by(1,'Artists')},{t:'All songs',v:String(songs.length),go(){open(new List('All songs',songs.map((_,i)=>songRow(i))))}}].map((r,i)=>i<2?{...r,v:String(new Set(songs.map(s=>s[2-i])).size)}:r))}
+const setTheme=n=>{S.theme=n;T=THEMES[n]};
+const settings=()=>new List('Settings',()=>[{t:'Theme',v:S.theme,go(){open(new List('Theme',()=>Object.keys(THEMES).map(n=>({t:n,v:n==S.theme?'In use':'',go(){setTheme(n)}})),{i:Object.keys(THEMES).indexOf(S.theme)}))}},{t:'Animations',v:S.anim?'On':'Off',go(){S.anim=!S.anim}},{t:'Shuffle',v:S.shuffle?'On':'Off',go(){S.shuffle=!S.shuffle}},{t:'Repeat',v:S.repeat?'On':'Off',go(){S.repeat=!S.repeat}}]);
+
+class Quick{constructor(){this.i=0;this.t=now}
+ get rows(){return[['Volume',S.vol+' / 60',()=>{}],['Favourite',S.fav.has(S.song)?'Yes':'No',()=>S.fav.has(S.song)?S.fav.delete(S.song):S.fav.add(S.song)],['Shuffle',S.shuffle?'On':'Off',()=>S.shuffle=!S.shuffle],['Repeat',S.repeat?'On':'Off',()=>S.repeat=!S.repeat],['Theme',S.theme,()=>{const k=Object.keys(THEMES);setTheme(k[(k.indexOf(S.theme)+1)%k.length])}]]}
+ draw(){const p=S.anim?Math.min(1,(now-this.t)/140):1,x=W-230*p;box(0,TOP,W,H,'rgba(0,0,0,.5)');strip(['Screen',this.edit?'Louder':'Up',this.edit?'Quieter':'Down',this.edit?'Done':'Change','Close','Close']);box(x,TOP,230,H-TOP,T.panel);box(x,TOP,2,H-TOP,T.b);
+  this.rows.forEach((r,i)=>{const y=TOP+10+i*36,s=i==this.i;if(s)box(x+8,y,214,32,this.edit?T.b:T.a);text(r[0],x+18,y+21,14,s?T.on:T.text,{b:s});text(r[1],x+212,y+21,13,s?T.on:T.dim,{al:'right'})})}
+ key(k,ev){if((k=='up'||k=='down')&&ev!='short'){if(this.edit)vol(k=='up'?1:-1);else this.i=(this.i+(k=='up'?-1:1)+5)%5}else if(k=='play'&&ev=='short'){if(this.i==0)this.edit=!this.edit;else this.rows[this.i][2]()}}}
+
+class Snake{constructor(){this.reset()}
+ reset(){this.s=[[10,6],[9,6],[8,6]];this.d=0;this.f=[20,6];this.over=false;this.pause=false;this.n=now+500;this.turn=0}
+ draw(){strip(['Screen','Turn left','Turn right',this.over?'Again':this.pause?'Resume':'Pause','Quick','Exit']);const c=14,cw=34,ch=13,ox=2,oy=TOP+8;
+  if(!this.over&&!this.pause&&!panel&&!slide&&now>this.n){this.n=now+Math.max(80,170-this.s.length*3);this.d=(this.d+this.turn+4)%4;this.turn=0;const v=[[1,0],[0,1],[-1,0],[0,-1]][this.d],h=[this.s[0][0]+v[0],this.s[0][1]+v[1]],eat=h[0]==this.f[0]&&h[1]==this.f[1];
+   if(h[0]<0||h[1]<0||h[0]>=cw||h[1]>=ch||this.s.slice(0,eat?undefined:-1).some(p=>p[0]==h[0]&&p[1]==h[1])){this.over=true;S.best=Math.max(S.best,this.s.length-3)}
+   else{this.s.unshift(h);if(!eat)this.s.pop();else do this.f=[Math.random()*cw|0,Math.random()*ch|0];while(this.s.some(p=>p[0]==this.f[0]&&p[1]==this.f[1]))}}
+  box(ox,oy,cw*c,ch*c,T.panel);this.s.forEach((p,i)=>box(ox+p[0]*c+1,oy+p[1]*c+1,c-2,c-2,i?T.a:T.text));box(ox+this.f[0]*c+2,oy+this.f[1]*c+2,c-4,c-4,T.b);
+  if(this.over||this.pause){box(130,84,220,72,T.bg);text(this.over?'Game over':'Paused',240,112,18,T.text,{al:'center',b:1});text(`Score ${this.s.length-3}, best ${S.best}`,240,138,13,T.dim,{al:'center'})}}
+ key(k,ev){if(ev=='down'&&k=='up')this.turn=-1;else if(ev=='down'&&k=='down')this.turn=1;else if(k=='play'&&ev=='short'){if(this.over)this.reset();else this.pause=!this.pause}}}
+
+let stack=[home];const cur=()=>stack[stack.length-1];
+function go(next,dir){if(S.anim)slide={from:cur(),dir,t:now};stack=next}
+function open(s){if(s==np)np.t=now;const at=stack.indexOf(s);go(at>=0?stack.slice(0,at+1):[...stack,s],1)}
+function back(){if(stack.length>1)go(stack.slice(0,-1),-1)}
+function press(k,ev){ // ev: down, hold, repeat, short (released before HOLD), long (released after)
+ if(ev=='long')return;
+ if(k=='power'){if(ev=='short')S.screen=!S.screen;return}
+ if(!S.screen){if(k=='menu'||k=='back'){if(ev=='short')S.screen=true}else np.key(k,ev);return}
+ if(k=='menu'){if(ev=='short')panel=panel?null:new Quick;return}
+ if(k=='back'){if(ev=='short')panel?panel=null:back();else if(ev=='hold'){panel=null;cur()==np?go([home],-1):open(np)}return}
+ if(!panel&&cur()!=np&&!(cur()instanceof Snake)&&(k=='up'||k=='down')&&ev=='hold')ev='repeat';
+ (panel||cur()).key(k,ev)}
+const held={};
+function down(k){if(held[k]||Object.keys(held).length)return;held[k]={t:performance.now(),n:0,h:false};press(k,'down');btn[k].classList.add('on')}
+function up(k){const h=held[k];if(!h)return;delete held[k];press(k,h.h?'long':'short');btn[k].classList.remove('on')}
+const btn={};[['power','Power'],['up','Vol +'],['down','Vol −'],['play','Play'],['menu','Menu'],['back','Return']].forEach(([k,n])=>{const b=btn[k]=document.createElement('button');b.type='button';b.textContent=n;
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);down(k)};b.onpointerup=b.onpointercancel=()=>up(k);b.oncontextmenu=e=>e.preventDefault();document.getElementById('keys').append(b)});
+const MAP={KeyP:'power',ArrowUp:'up',ArrowLeft:'up',ArrowDown:'down',ArrowRight:'down',Enter:'play',Space:'play',KeyM:'menu',Escape:'back',Backspace:'back'};
+addEventListener('keydown',e=>{const k=MAP[e.code];if(!k||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();if(!e.repeat)down(k)});
+addEventListener('keyup',e=>{const k=MAP[e.code];if(k){e.preventDefault();up(k)}});addEventListener('blur',()=>Object.keys(held).forEach(up));
+let last=0;function frame(t){const dt=Math.min(.2,(t-last)/1000);last=now=t;
+ for(const k in held){const h=held[k],a=t-h.t;if(!h.h&&a>=HOLD){h.h=true;h.n=t;press(k,'hold')}else if(h.h&&t-h.n>=(a>FAST_AFTER?FAST:REPEAT)){h.n=t;press(k,'repeat')}}
+ if(S.play&&(S.pos+=dt)>=songs[S.song][4]){if(S.repeat)S.pos=0;else skip(1)}
+ const draw=(s,c)=>{g=c.getContext('2d');box(0,0,W,H,T.bg);s.draw()};
+ if(!S.screen){out.fillStyle='#000';out.fillRect(0,0,W,H)}
+ else{draw(cur(),off[0]);const p=slide?Math.min(1,(t-slide.t)/SLIDE):1;
+  if(slide&&p<1){draw(slide.from,off[1]);const e=1-(1-p)**3,x=Math.round(W*(1-e))*slide.dir;out.drawImage(off[1],x-W*slide.dir,0);out.drawImage(off[0],x,0)}else{slide=null;out.drawImage(off[0],0,0)}
+  g=out;if(panel)panel.draw();if(t-S.volT<1100){box(0,176,W,H-176,T.panel);box(0,176,W,2,T.a);text('Volume',14,205,14,T.dim);box(84,197,330,8,T.bg);box(84,197,330*S.vol/60,8,T.a);text(String(S.vol),466,206,17,T.text,{al:'right',b:1})}}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>

@@ -28,6 +28,7 @@ The goal is to make the player reliable first, then nicer (there is a cyberpunk 
 | `patches/src/` | assembly source for patches that add code |
 | `docs/OS-NOTES.md` | how the OS works: modules, mailbox, boot, files, addresses |
 | `docs/FORMAT.md` | IMG file layout |
+| `design/ui-preview.html` | clickable sketch of the own firmware's screens and controls, 480x222 |
 | `docs/FINDINGS.md` | bugs found, with causes and status |
 
 ## Build and test

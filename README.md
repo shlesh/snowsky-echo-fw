@@ -108,6 +108,8 @@ default patches only change the audio decoders and texts, not the code that star
 
 ## Ideas / roadmap
 
+- [ ] Own firmware. [`design/ui-preview.html`](design/ui-preview.html) is a clickable sketch of its screens and
+      controls (open it in a browser; it is not firmware)
 - [x] Map the file format, checksum, images and strings
 - [x] Lossless unpack / repack
 - [x] English text clean-up patch
