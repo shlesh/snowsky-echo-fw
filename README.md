@@ -18,6 +18,24 @@ the player's own decoder code. **It has not been tested on a real player yet.**
 | [`en-text-fixes.json`](patches/en-text-fixes.json) | Fixes 26 English menu texts | yes |
 | [`gpt-card-support.json`](patches/gpt-card-support.json) | Reads SD cards with a GPT partition table. Changes code that runs at boot, so riskier; formatting the card as MBR works too | no |
 
+## Cyberpunk theme
+
+![Cyberpunk theme](themes/cyberpunk/preview.png)
+
+An optional neon theme that replaces **Midnight Black**. It changes pictures and the theme's name only, no code.
+Like the fixes, it has not been seen on a real player yet. To build it together with the fixes:
+
+```sh
+python themes/cyberpunk/build.py ECHOV300.IMG out/cyberpunk
+python tools/echofw.py apply ECHOV300.IMG patches/playback-skip-fix.json patches/flac-last-block-fix.json \
+    patches/en-text-fixes.json out/cyberpunk/theme.json out/ECHOV300.IMG
+```
+
+Then choose "Cyberpunk" in the player's theme setting. Do not publish `out/`: the small icons in it are recoloured
+from FiiO's artwork.
+
+## Details
+
 Details are in [`docs/FINDINGS.md`](docs/FINDINGS.md). There is no SD card size limit in the firmware: use an MBR
 partition table with FAT32 or exFAT, up to 2 TB.
 
@@ -29,6 +47,7 @@ partition table with FAT32 or exFAT, up to 2 TB.
 | [`tools/contact_sheet.py`](tools/contact_sheet.py) | Builds an overview image of unpacked screens |
 | [`tools/emu/`](tools/emu) | Tests that run the firmware's own decoder and filesystem code in an emulator |
 | [`patches/`](patches) | The patches listed above |
+| [`themes/cyberpunk/`](themes/cyberpunk) | Generator for the Cyberpunk theme |
 | [`docs/OS-NOTES.md`](docs/OS-NOTES.md) | How the player's OS works, for deeper changes or a rewrite |
 | [`docs/FORMAT.md`](docs/FORMAT.md) | How `ECHOVxxx.IMG` is laid out |
 | [`docs/FINDINGS.md`](docs/FINDINGS.md) | Bugs found, with causes and status; translation problems |
@@ -93,11 +112,12 @@ default patches only change the audio decoders and texts, not the code that star
 - [x] English text clean-up patch
 - [ ] Test a modified image on hardware and document recovery
 - [ ] Fix the bad translations (needs native speakers; see FINDINGS.md)
-- [ ] Custom themes (replace screens, icons, boot/shutdown art)
+- [x] Custom themes (replace screens and icons)
+- [ ] Custom boot and shutdown pictures
 - [ ] Decode the bitmap fonts (which characters are covered)
 - [x] Find and fix the song-skipping bug
 - [x] Emulator tests for playback and SD cards
-- [ ] Cyberpunk theme (next version)
+- [x] Cyberpunk theme
 
 ## Related
 

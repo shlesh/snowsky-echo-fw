@@ -3,6 +3,7 @@
 *.img
 *.zip
 work/
+out/
 unpacked/
 */images/
 strings.json

@@ -71,7 +71,7 @@ def images(d):
     n = struct.unpack_from("<I", d, IMG_OFF + 16)[0]
     out = []
     for i in range(n):
-        w, h, _zero, size, off = struct.unpack_from("<HHIII", d, IMG_OFF + 0x20 + i * 16)
+        w, h, _x, _y, size, off = struct.unpack_from("<HHHHII", d, IMG_OFF + 0x20 + i * 16)
         out.append((i, w, h, size, IMG_OFF + off))
     return out
 

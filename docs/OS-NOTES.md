@@ -152,6 +152,26 @@ SD init `0x0305eef2`. Filesystem state is at `0x0307bfd0`, open files at `0x0307
 
 Unused function (free space for small patches): `0x03057f80` to `0x03057ff7`.
 
+## Drawing
+
+All in module 0 unless noted. The code draws into a frame buffer in RAM.
+
+| Address | What it does |
+|---|---|
+| `0x3064532` | Image number → table entry; adds the theme offset (see FORMAT.md) |
+| `0x3065268`, `0x306528e`, `0x30652de` | Draw image r0 at r1, r2. The last one uses body coordinates (y counts from 27) on many screens |
+| `0x30652b4` | Draw image r0 at the position stored in its table entry |
+| `0x3064da0`, `0x3064de2` | Draw a horizontal strip of image r0: x r1, y r2, height r3, first row on the stack |
+| `0x30644e8` | Fill a rectangle: x0, y0, x1, y1, colour on the stack |
+| `0x306407c` | Draw a text by string number in a rectangle |
+| `0x306540c`, `0x306535c` | Set the output rectangle, then write one pixel at a time |
+| `0x3066246` | Set the text and background colours for the current theme |
+| `0x30635e0`, `0x3080b00` (module 27) | Clear the area behind scrolling text with a fixed colour per theme |
+
+Global colours: text `0x030222e8` and `0x030222ea`, background `0x030222ec`; current text and background colour at `0x030228d4`.
+The display mode while playing is byte `+0x35a` of the settings: 1 = VU meter, 2 = cassette, 3 = cover (0 and the exact
+order are not confirmed). One pixel routine turns `0x18C3` into `0x0063` in a mode that only module 29 selects; why is unknown.
+
 ## If the OS were rewritten
 
 The parts to replace, hardest first. This list is a judgement, not a plan that has been tried.

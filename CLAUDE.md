@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Patches, tools and notes for the firmware of the **FiiO SNOWSKY ECHO** (not the Echo Mini), V3.0.0.
-The goal is to make the player reliable first, then nicer (a cyberpunk theme is planned).
+The goal is to make the player reliable first, then nicer (there is a cyberpunk theme).
 
 ## Rules
 
@@ -23,6 +23,7 @@ The goal is to make the player reliable first, then nicer (a cyberpunk theme is 
 | `tools/emu/playtest.py` | plays a FLAC or WAV through the real decoder code and checks every sample |
 | `tools/emu/cardtest.py` | runs the real filesystem code on virtual SD cards |
 | `patches/*.json` | strings, images and code patches (`offset`, `old`, `new` bytes) |
+| `themes/cyberpunk/build.py` | draws the theme from the user's own IMG into a git-ignored folder; also checks it |
 | `patches/src/` | assembly source for patches that add code |
 | `docs/OS-NOTES.md` | how the OS works: modules, mailbox, boot, files, addresses |
 | `docs/FORMAT.md` | IMG file layout |
@@ -63,5 +64,6 @@ The skip fix for those formats was checked by reading the code only.
 
 - Done, emulation only: song skipping, clipped FLAC endings, English texts, optional GPT cards.
 - Waiting: a test on a real player.
-- Next: cyberpunk theme (replace images of one built-in theme; same sizes, RGB565, about 320 images).
+- Done, never seen on a screen: Cyberpunk theme in place of Midnight Black (images and names only, no code).
+- Theme rules (fixed fill colours, see-through red, image roles) are in `docs/FORMAT.md`.
 - Open bugs: see `docs/FINDINGS.md`.
