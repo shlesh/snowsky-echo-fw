@@ -94,6 +94,17 @@ from other players with this chip, not from the ECHO: the GILB project reports t
 installs and boots modified and fully rewritten images with no signature check, and
 hifi01-rknanod-toolkit reports the same for changed images on the HIFI-01.
 
+### How the firmware finds its storage areas
+
+Confirmed by reading module 0 of V3.0.0 (`0x030886a8`): it reads two sectors at `0x40`, `0x440`, `0x840`, ... (five
+tries) and accepts the first with `0xFCDC8C3B` at `0x000` and `NANO` at `0x20A`. The 16-bit number at `0x202` is the size
+of the firmware area in MiB. The area starts at sector `0x2000`; the second firmware copy starts half way in. GILB
+reads the Echo Mini's storage the same way (`emmc_layout()`), so that code should fit the ECHO.
+
+The number itself has not been read from an ECHO. It must be bigger than the Echo Mini's 68 MiB: V3.0.0 has 75,776
+sectors, more than half of that. Seen over USB on a real ECHO: internal storage is 14,688,256 sectors (`0xE02000`),
+its partition starts at sector 64.
+
 ### USB in normal mode
 
 Seen on a real ECHO connected to a Windows PC: USB `071b:3203`, plain mass storage with two drives, `ECHO`
