@@ -7,7 +7,8 @@ whose firmware files are named `HIFIECxx.IMG` / `MINIVxxx.IMG`.
 **Fixes the bug where high-bitrate songs play for a few seconds and then skip to the next one.**
 
 Status: the cause is found and fixed, and the fix passes every playback test in an emulator running
-the player's own decoder code. **On one real ECHO it installed and started; whether songs still skip there is being tested.**
+the player's own decoder code. **On one real ECHO, 24-bit/96 kHz FLACs that
+used to skip now play smoothly to the very end.** Other formats have not been reported on yet.
 
 ## Fixes
 

@@ -8,8 +8,8 @@ The goal is to make the player reliable first, then nicer (there is a cyberpunk 
 - **Never commit firmware or anything extracted from it** (IMG, ZIP, unpacked images, decompiled
   code). It belongs to FiiO and this repo is public. Patch files may hold only the few bytes needed.
 - **Never claim something works on the player unless a person tried it.** Confirmed so far:
-  the default + Cyberpunk image installs, starts and shows the theme. Playback fixes are still emulation only;
-  say so in docs and patch `_about` texts.
+  the default + Cyberpunk image installs, starts and shows the theme. 24/96 FLACs play without
+  skipping and with full endings. Other formats and the GPT patch are not confirmed; say so in docs and `_about` texts.
 - **Do not put modules 0 and 1 changes in the default build.** They run at boot, and an update also
   overwrites the backup copy, so a mistake there can brick the player. Offer them as separate patches.
 - Test the exact IMG that is handed out, not a similar one.
@@ -64,12 +64,17 @@ The skip fix for those formats was checked by reading the code only.
 
 ## Status
 
-- Done, emulation only: song skipping, clipped FLAC endings, English texts, optional GPT cards.
+- Done and confirmed on one real ECHO: song skipping and clipped endings (24/96 FLAC).
+- Done, emulation or code reading only: the same fixes for other formats, optional GPT cards.
 - Confirmed on one real ECHO (2026-12-30): the default fixes + Cyberpunk image installs through the normal update
-  and starts, and the theme displays. Waiting: a report on playback (skipping, track endings).
+  and starts, and the theme displays. English texts are in it; nobody has reported on them.
 - Done: Cyberpunk theme in place of Midnight Black (images and names only, no code).
 - Theme rules (fixed fill colours, see-through red, image roles) are in `docs/FORMAT.md`.
 - Open bugs: see `docs/FINDINGS.md`.
 - Own firmware: buttons, screen and pins are mapped in `docs/OS-NOTES.md`. The plan is to port GILB (Echo Mini
   firmware, GPL-3.0) instead of starting from zero. A real ECHO does enter USB rescue mode (`2207:262d`);
   restoring a firmware through it is still untested.
+- First port step works in GILB's simulator: `BOARD=echo` draws GILB's screens at 480x222, Volume- moves up in lists
+  (the owner's choice), and the Echo Mini build's static screens stay identical. Not firmware yet. GILB code is GPL-3.0, so
+  the port must not be committed here; it needs its own repo.
+- The owner wants buttons and looks customizable; `design/ui-preview.html` shows the wanted settings and defaults.

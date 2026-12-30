@@ -1,5 +1,5 @@
 {
-  "_about": "Plays the last block of every FLAC (up to about 0.1 s was cut off the end of each track), and FLACs whose header does not state a length (ECHO V3.0.0). Tested in emulation only.",
+  "_about": "Plays the last block of every FLAC (up to about 0.1 s was cut off the end of each track), and FLACs whose header does not state a length (ECHO V3.0.0). Full endings confirmed on one real ECHO with 24-bit/96 kHz FLACs; the no-length case is tested in emulation only.",
   "code": [
     {
       "offset": "0x1554a8",

@@ -1,5 +1,5 @@
 {
-  "_about": "Stops songs from skipping after a few seconds (ECHO V3.0.0). The decoder cleared its own 'read in progress' flag right after starting a background read, so a slow card read got a second read on top of it and the decoder crashed. Each patch turns that one store instruction into a no-op; the read-complete interrupt still clears the flag. See docs/FINDINGS.md. Tested in emulation only.",
+  "_about": "Stops songs from skipping after a few seconds (ECHO V3.0.0). The decoder cleared its own 'read in progress' flag right after starting a background read, so a slow card read got a second read on top of it and the decoder crashed. Each patch turns that one store instruction into a no-op; the read-complete interrupt still clears the flag. See docs/FINDINGS.md. Confirmed on one real ECHO with 24-bit/96 kHz FLACs; other formats not confirmed on a player.",
   "code": [
     {
       "offset": "0xe4a68",
