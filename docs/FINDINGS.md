@@ -2,7 +2,8 @@
 
 Notes from going through `ECHOV300.IMG`. String numbers refer to the 454-entry tables
 (see [FORMAT.md](FORMAT.md)). Code addresses are explained in [OS-NOTES.md](OS-NOTES.md).
-**All fixes are tested in emulation only.**
+**The fixes are tested in emulation. An image with the default fixes and the Cyberpunk theme installed and
+started on one real ECHO on 2026-12-30; its playback has not been reported on yet.**
 
 ## Bugs in the code
 

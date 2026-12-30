@@ -7,8 +7,9 @@ The goal is to make the player reliable first, then nicer (there is a cyberpunk 
 
 - **Never commit firmware or anything extracted from it** (IMG, ZIP, unpacked images, decompiled
   code). It belongs to FiiO and this repo is public. Patch files may hold only the few bytes needed.
-- **Never claim something works on the player unless a person tried it.** So far everything is
-  emulation only. Say so in docs and patch `_about` texts.
+- **Never claim something works on the player unless a person tried it.** Confirmed so far:
+  the default + Cyberpunk image installs, starts and shows the theme. Playback fixes are still emulation only;
+  say so in docs and patch `_about` texts.
 - **Do not put modules 0 and 1 changes in the default build.** They run at boot, and an update also
   overwrites the backup copy, so a mistake there can brick the player. Offer them as separate patches.
 - Test the exact IMG that is handed out, not a similar one.
@@ -63,8 +64,9 @@ The skip fix for those formats was checked by reading the code only.
 ## Status
 
 - Done, emulation only: song skipping, clipped FLAC endings, English texts, optional GPT cards.
-- Waiting: a test on a real player.
-- Done, never seen on a screen: Cyberpunk theme in place of Midnight Black (images and names only, no code).
+- Confirmed on one real ECHO (2026-12-30): the default fixes + Cyberpunk image installs through the normal update
+  and starts, and the theme displays. Waiting: a report on playback (skipping, track endings).
+- Done: Cyberpunk theme in place of Midnight Black (images and names only, no code).
 - Theme rules (fixed fill colours, see-through red, image roles) are in `docs/FORMAT.md`.
 - Open bugs: see `docs/FINDINGS.md`.
 - Own firmware: buttons, screen and pins are mapped in `docs/OS-NOTES.md`. The plan is to port GILB (Echo Mini

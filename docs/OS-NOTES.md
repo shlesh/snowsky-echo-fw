@@ -7,7 +7,7 @@ with a rewrite from scratch. Statements are marked as:
 - **From the SDK**: matches Rockchip's RKNanoD MP3 SDK V1.3 (2016), assumed to hold here.
 - **Guess**: plausible, not checked.
 
-Nothing here has been checked on a real player.
+Nothing here has been checked on a real player unless it says so.
 
 ## Hardware
 

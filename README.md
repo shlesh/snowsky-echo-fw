@@ -7,7 +7,7 @@ whose firmware files are named `HIFIECxx.IMG` / `MINIVxxx.IMG`.
 **Fixes the bug where high-bitrate songs play for a few seconds and then skip to the next one.**
 
 Status: the cause is found and fixed, and the fix passes every playback test in an emulator running
-the player's own decoder code. **It has not been tested on a real player yet.**
+the player's own decoder code. **On one real ECHO it installed and started; whether songs still skip there is being tested.**
 
 ## Fixes
 
@@ -23,7 +23,7 @@ the player's own decoder code. **It has not been tested on a real player yet.**
 ![Cyberpunk theme](themes/cyberpunk/preview.png)
 
 An optional neon theme that replaces **Midnight Black**. It changes pictures and the theme's name only, no code.
-Like the fixes, it has not been seen on a real player yet. To build it together with the fixes:
+It has been installed on one real ECHO and shows correctly there. To build it together with the fixes:
 
 ```sh
 python themes/cyberpunk/build.py ECHOV300.IMG out/cyberpunk
@@ -111,7 +111,9 @@ default patches only change the audio decoders and texts, not the code that star
 - [x] Map the file format, checksum, images and strings
 - [x] Lossless unpack / repack
 - [x] English text clean-up patch
-- [ ] Test a modified image on hardware and document recovery
+- [x] Install a modified image on a real ECHO (fixes + theme, 2026-12-30)
+- [x] Find the USB rescue mode
+- [ ] Restore a firmware through the rescue mode
 - [ ] Fix the bad translations (needs native speakers; see FINDINGS.md)
 - [x] Custom themes (replace screens and icons)
 - [ ] Custom boot and shutdown pictures
