@@ -452,7 +452,7 @@ module over the wires above. No message chooses the codec.
   `0x3067ae2` to `0x3067b2e`). All messages share one buffer (`0x3005558`, its length at `0x3004112`).
 - **Seen on a real ECHO** (2026-12-31, our own firmware's log): the module answers a message with `CKKK` after about 110 ms.
   `CY0` and `C` `0x86` sent in the same moment got no answer, and the headphones stayed silent. So send one message, then wait.
-  Sent one at a time, in the order above and repeated until answered, the same headphones play.
+  (That the module missed both is the likely reading; trying the repair will show it.)
 
 There is no message for receiving a file and none for making the player visible to a phone. So sending files to the
 player over Bluetooth looks impossible with the module's own firmware; a card or the USB cable has to do that.
