@@ -79,6 +79,6 @@ The skip fix for those formats was checked by reading the code only.
   (the owner's choice), and the Echo Mini build's static screens stay identical. GILB code is GPL-3.0, so
   the port must not be committed here. It lives in https://github.com/shlesh/snowsky-echo-os-rewrite.
 - Confirmed on one real ECHO (2026-12-31): the full own firmware starts from copy 1 with FiiO's V3.0.0 left in copy 2, and
-  its owner says it works well. USB disk works since the second version. Bluetooth connects but was silent; what was seen
-  and what is repaired but not tried yet is in the other repo's `docs/ECHO.md`, "Seen on a real ECHO".
+  its owner says it works well. USB disk works since the second version. Bluetooth connects but is silent (0.1.53).
+- Work on the own firmware is paused since 2026-12-31. Where to go on: the other repo's `docs/PICK_UP.md`.
 - The owner wants buttons and looks customizable; `design/ui-preview.html` shows the wanted settings and defaults.

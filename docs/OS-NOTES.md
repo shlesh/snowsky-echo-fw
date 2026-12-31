@@ -462,6 +462,16 @@ module over the wires above. No message chooses the codec.
 - **The Bluetooth screen** is a module of its own that the 91-entry module table does not list: file offset `0x958cc`, runs at
   `0x307eb90`, `0x2ee8` bytes. While it is open the music is paused. A device picked there gets `CL06` and the address, after
   4 s `CH06`. `CLOK` and `CQO` mean connected. On `CC` with music playing it answers `CH00`, then `CY0` `0x1E`.
+- **It pauses a song and starts it again.** Opening that screen pauses a running song (`0x307fa2c`, message `0xF0`). Once the
+  headphones are connected (`0x307fbf0`), or on leaving the screen (`0x307fb16`), it goes on (`0xF1`), with the whole start of the
+  sound chips. So with this firmware the sound chips always start after the module has connected.
+- **Who uses the "connected" flag** (settings + `0x344`, and `0x3022324` for "the sound goes there"): the choice of the volume
+  setting and table, the two pins, `CY0`, `0x86`/`0x87`, and the idle and USB checks. Nothing else. The sound chips get the same
+  registers for the socket and for Bluetooth, except the volume.
+- **Seen:** the same headphones play music with this firmware and stay silent with our own (0.1.53), on the same player.
+  Messages, serial port, pins and sound chip registers were compared and are the same, so the reason is still open. The
+  scripts for reading the firmware are in the other repository, in
+  [`tools/fiio`](https://github.com/shlesh/snowsky-echo-os-rewrite/tree/main/tools/fiio).
 
 There is no message for receiving a file and none for making the player visible to a phone. So sending files to the
 player over Bluetooth looks impossible with the module's own firmware; a card or the USB cable has to do that.
