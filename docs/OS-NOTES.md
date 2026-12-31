@@ -130,6 +130,15 @@ Seen on a real ECHO connected to a Windows PC: USB `071b:3203`, plain mass stora
 (internal storage, FAT32, 4 KB clusters, MBR, about 7.5 GB) and `ECHO SD` (the card). A 256 GB exFAT card
 with 256 KB clusters and an MBR shows up normally.
 
+Start and stop (`0x03068440`, `0x030684b0`): clocks and resets of the block (gates `0x07`, `0x6A`, resets 0 to 2), the PHY
+awake (`0x03052a2c`), 200 ms, then four analog settings (`0x03052a6a`: `0x50010080` = `0x00070004`, `+4` = `0xE01F0003`,
+`+8` = `0x0C000C00`, `+C` = `0x001C0014`), the same values as on the Echo Mini. A cable shows as bit 1 of `0x500100E8` (seen with our own firmware).
+
+**Host or device:** besides bit 29 of `GUSBCFG` (`0x6008000C`), the chip has its own switch, bit 9 of `0x500100B4` ("take the
+ID line from bit 10"; bit 10 = 0: host). It is outside the USB block, so resetting the block should not clear it. Seen on
+a real ECHO with our own firmware, which left it on host by mistake: a computer did not notice the player at all, not even as
+a device that fails. That this was the cause is read from the code; not yet confirmed by trying the repair.
+
 ### USB rescue mode (maskrom): reading and writing work
 
 The boot ROM of this chip has a USB loader that works even when the firmware does not boot. It shows up
