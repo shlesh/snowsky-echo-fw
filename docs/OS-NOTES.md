@@ -18,8 +18,7 @@ Confirmed unless marked:
   runs one audio decoder at a time.
 - Firmware flash is block device `0x30000`; internal storage `0x30002`; SD card `0x40000`.
 - Screen 480x222 landscape, RGB565.
-- From the SDK: core 2 clock is about 150 MHz for FLAC and 220 MHz for high-rate FLAC.
-  Core 1 passes the real value at run time; it is 0 in the image.
+- Core speeds: see [Clocks](#clocks). Core 1 passes the value to core 2 at run time; it is 0 in the image.
 
 ### Memory map
 
@@ -201,6 +200,31 @@ Core 2 sleeps (WFI) with interrupts masked and only takes them in a short window
 Its vector table is in RAM at `0x01022000`; entry 26 is the decode mailbox, 27 the file mailbox.
 Every other vector goes to a handler that prints registers to the UART and loops forever, so
 **a decoder crash hangs core 2** (guess: until the next module is loaded).
+
+## Clocks
+
+From the code of module 0, not measured on a player:
+
+- A table at `0x0307b7d0` has 36 rows of 28 bytes: {number, lowest PLL, core 1, core 1, bus, core 2, core 2}, in Hz. Whatever
+  starts calls `0x3068abc` with its row, and `0x3068b08` when it ends. `0x30688d8` **adds up** the rows in use, takes
+  row 1 (96 MHz for core 1) as the least and row 35 (core 1 200 MHz, core 2 480 MHz) as the most.
+- `0x3068612` finds the PLL and the dividers, and rounds them so that core 1 can end a little above its number: a sum of 200 and
+  450 MHz gives PLL 1350, core 1 225, core 2 450. `0x3051c90` then writes the registers at `0x40180000`.
+- Limits in the code: core 1 250 MHz, core 2 500 MHz, PLL 1600 MHz.
+- Memory settings in `0x500100C4`: bits `0x3040` when core 1 has 180 MHz or more, bits `0xC000` when core 2 has 300 MHz or more.
+- The place where a core voltage would be set (`0x3061a3a`, called with `0x100` or `0x120`) is an empty function here.
+
+Module 33 (`0x308d290`) picks a decoder's row. The formats are in the order of the decoder modules 73 to 82 (that it is the same
+order is a guess; the number of them and the tests on bit rate and channels fit):
+
+| Format | Rows | Core 1, core 2 in MHz |
+|---|---|---|
+| MP3 | 5; 6 above 128 kbit/s or 44.1 kHz | 150, 300 |
+| WMA | 7, 8 | 150, 300 |
+| AAC | 11; 10 above 128 kbit/s or 44.1 kHz | 150, 300 |
+| WAV | 9 | 148, 450 |
+| OGG | 14 to 18, by bit rate and channels | 80, 400 up to 200, 480 |
+| FLAC, ALAC, APE, DSDIFF, DSF | 18, 19, 20, 21, 22 | 200, 480 |
 
 ## Playback path
 
