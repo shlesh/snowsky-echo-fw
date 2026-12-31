@@ -451,8 +451,17 @@ module over the wires above. No message chooses the codec.
   after `0x86` a wait of 100 ms (`0x3083f4e`), and after that `CY0` with the value `0x1E` (unmute) or 0 (mute) (module 0,
   `0x3067ae2` to `0x3067b2e`). All messages share one buffer (`0x3005558`, its length at `0x3004112`).
 - **Seen on a real ECHO** (2026-12-31, our own firmware's log): the module answers a message with `CKKK` after about 110 ms.
-  `CY0` and `C` `0x86` sent in the same moment got no answer, and the headphones stayed silent. So send one message, then wait.
-  (That the module missed both is the likely reading; trying the repair will show it.)
+  `CY0` and `C` `0x86` sent in the same moment got no answer. So send one message, then wait. With that both are answered, but
+  the headphones stayed silent all the same.
+- **When a song starts** the firmware sends `CY0` `0x1E` alone, no `C` `0x86`: that one only follows a `0x87` (a pause). It
+  sends it after the output has begun, and once more with every step of the fade-in (event `0x1D4`). `0x3022a24` holds 0
+  playing or 3 paused, `0x3022a20` holds 0 nothing sent yet, 1 after `0x87`, 2 after `0x86`.
+- **The volume table** for Bluetooth begins at `0x82`, the one for the socket at `0x78`; both go down 0.5 dB a step.
+- **Which way the sound goes:** GPIO2.1 = 1, GPIO2.14 = 0 with headphones connected and nothing in the sockets. A plug wins over
+  Bluetooth.
+- **The Bluetooth screen** is a module of its own that the 91-entry module table does not list: file offset `0x958cc`, runs at
+  `0x307eb90`, `0x2ee8` bytes. While it is open the music is paused. A device picked there gets `CL06` and the address, after
+  4 s `CH06`. `CLOK` and `CQO` mean connected. On `CC` with music playing it answers `CH00`, then `CY0` `0x1E`.
 
 There is no message for receiving a file and none for making the player visible to a phone. So sending files to the
 player over Bluetooth looks impossible with the module's own firmware; a card or the USB cable has to do that.
