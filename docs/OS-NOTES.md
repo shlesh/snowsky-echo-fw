@@ -137,7 +137,7 @@ awake (`0x03052a2c`), 200 ms, then four analog settings (`0x03052a6a`: `0x500100
 **Host or device:** besides bit 29 of `GUSBCFG` (`0x6008000C`), the chip has its own switch, bit 9 of `0x500100B4` ("take the
 ID line from bit 10"; bit 10 = 0: host). It is outside the USB block, so resetting the block should not clear it. Seen on
 a real ECHO with our own firmware, which left it on host by mistake: a computer did not notice the player at all, not even as
-a device that fails. That this was the cause is read from the code; not yet confirmed by trying the repair.
+a device that fails. Setting both back to device made the same player show up on the same computer (2026-12-31).
 
 ### USB rescue mode (maskrom): reading and writing work
 
@@ -274,6 +274,10 @@ sector read `0x030692be`, sector write `0x03069306`, capacity `0x03069372`, form
 SD init `0x0305eef2`. Filesystem state is at `0x0307bfd0`, open files at `0x0307cb14`.
 
 Unused function (free space for small patches): `0x03057f80` to `0x03057ff7`.
+
+**The storage controllers' registers** need their bus clock: gate `0x6B` for the card, `0x6C` for the internal storage. A
+command written while it is off is never sent, and reads give something left over. Our own firmware asked a card like that
+whether it is still there, and took it for pulled out (a real ECHO's log, 2026-12-31).
 
 ## Drawing
 
@@ -442,6 +446,13 @@ Mini has two Cirrus Logic CS43131 at the same addresses, so the ECHO very likely
 messages that also begin with `C`: scan results, "connected", and the headphone's keys. Module 21 checks for the greeting
 `CV15`. This is the protocol GILB describes for the Echo Mini in `firmware/services/bt_proto.h`. The sound goes to the
 module over the wires above. No message chooses the codec.
+
+- **Playing and pausing.** `C` `0x86` (resumed) or `C` `0x87` (paused) goes out first (module 27, `0x3083f2c`, `0x3083ee0`),
+  after `0x86` a wait of 100 ms (`0x3083f4e`), and after that `CY0` with the value `0x1E` (unmute) or 0 (mute) (module 0,
+  `0x3067ae2` to `0x3067b2e`). All messages share one buffer (`0x3005558`, its length at `0x3004112`).
+- **Seen on a real ECHO** (2026-12-31, our own firmware's log): the module answers a message with `CKKK` after about 110 ms.
+  `CY0` and `C` `0x86` sent in the same moment got no answer, and the headphones stayed silent. So send one message, then wait.
+  (That the module missed both is the likely reading; trying the repair will show it.)
 
 There is no message for receiving a file and none for making the player visible to a phone. So sending files to the
 player over Bluetooth looks impossible with the module's own firmware; a card or the USB cable has to do that.
